@@ -142,7 +142,10 @@
   --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
   --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
-  --ease-out: cubic-bezier(0.16,1,0.3,1);
+  --ease-out: cubic-bezier(0.22,1,0.36,1);
+  --duration-reveal: 1s;
+  --duration-reveal-hero: 1.2s;
+  --stagger-step: 0.13s;
 }
 
 /* ============ RESET & BASE ============ */
@@ -232,11 +235,18 @@ h2.headline{font-size:clamp(2rem,4vw,3.25rem);line-height:1.15}
 .link-arrow svg{transition:transform .2s var(--ease-out)}
 .link-arrow:hover svg{transform:translateX(3px)}
 
-/* reveal-on-scroll */
-.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s var(--ease-out), transform .6s var(--ease-out)}
+/* reveal-on-scroll — soft, filmic entrance: fade + gentle upward drift only, never from the side */
+.reveal{
+  opacity:0;transform:translateY(14px);
+  transition:opacity var(--duration-reveal) var(--ease-out), transform var(--duration-reveal) var(--ease-out);
+}
 .reveal.is-visible{opacity:1;transform:translateY(0)}
+.reveal-blur{filter:blur(6px)}
+.reveal-blur{transition:opacity var(--duration-reveal) var(--ease-out), transform var(--duration-reveal) var(--ease-out), filter var(--duration-reveal) var(--ease-out)}
+.reveal-blur.is-visible{filter:blur(0)}
+.hero .reveal{transition-duration:var(--duration-reveal-hero)}
 @media (prefers-reduced-motion: reduce){
-  .reveal{opacity:1;transform:none;transition:none}
+  .reveal,.reveal-blur{opacity:1;transform:none;filter:none;transition:none}
 }
 
 /* browser frame (used in hero + gallery) */
@@ -313,28 +323,137 @@ body.nav-open{overflow:hidden}
   animation:heroFloatCenter 6s ease-in-out infinite;
 }
 @keyframes heroFloatCenter{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@keyframes heroFloatLeft{0%,100%{transform:translateX(30%) scale(.88) translateY(0)}50%{transform:translateX(30%) scale(.88) translateY(-8px)}}
-@keyframes heroFloatRight{0%,100%{transform:translateX(-30%) scale(.88) translateY(0)}50%{transform:translateX(-30%) scale(.88) translateY(-8px)}}
+@keyframes heroFloatLeft{0%,100%{transform:scale(.88) translateY(0)}50%{transform:scale(.88) translateY(-8px)}}
+@keyframes heroFloatRight{0%,100%{transform:scale(.88) translateY(0)}50%{transform:scale(.88) translateY(-8px)}}
 @media (min-width:900px){
-  .hero__collage{grid-template-columns:.7fr 1fr .7fr;align-items:center;gap:-2rem}
+  .hero__collage{grid-template-columns:.72fr 1fr .72fr;align-items:center;gap:2.5rem}
   .hero__frame-slot{display:block;opacity:.85}
   .hero__frame-slot--left{animation:heroFloatLeft 6s ease-in-out infinite;animation-delay:.3s}
   .hero__frame-slot--right{animation:heroFloatRight 6s ease-in-out infinite;animation-delay:.9s}
 }
 @media (prefers-reduced-motion: reduce){
   .hero__frame-slot--main{animation:none}
-  .hero__frame-slot--left{animation:none;transform:translateX(30%) scale(.88)}
-  .hero__frame-slot--right{animation:none;transform:translateX(-30%) scale(.88)}
+  .hero__frame-slot--left{animation:none;transform:scale(.88)}
+  .hero__frame-slot--right{animation:none;transform:scale(.88)}
 }
 /* inner box: owns the visual chrome + hover zoom, independent of the slot's transform */
 .hero__frame{
   border-radius:2rem;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,0.45);
-  transition:transform .4s ease;
+  transition:transform .7s var(--ease-out);
 }
-.hero__frame:hover{transform:scale(1.03)}
+.hero__frame:hover{transform:scale(1.02)}
 @media (prefers-reduced-motion: reduce){
   .hero__frame{transition:none}
   .hero__frame:hover{transform:none}
+}
+
+/* ============ HERO ATMOSPHERE (fényfoltok) ============ */
+/* the hero's own richer atmosphere replaces the generic dark-section glow */
+.hero.section--dark::after{display:none}
+.hero{isolation:isolate}
+.hero .container.hero__content, .hero .hero__collage{position:relative;z-index:5}
+
+.hero__blobs{position:absolute;inset:-20%;z-index:0;pointer-events:none;filter:blur(2px)}
+@media (min-width:641px){.hero__blobs{filter:url(#brush) blur(2px)}}
+.hero__blob{position:absolute;will-change:transform,border-radius;filter:blur(60px);mix-blend-mode:screen;opacity:.55}
+
+.hero__blob--1{
+  width:55vmax;height:48vmax;left:-10%;top:-15%;
+  background:radial-gradient(closest-side, rgba(142,147,245,0.85) 0%, rgba(90,95,224,0.55) 40%, rgba(76,63,166,0.28) 70%, transparent 100%);
+  animation:heroDrift1 19s ease-in-out infinite, heroMorph1 11s ease-in-out infinite;
+}
+.hero__blob--2{
+  width:42vmax;height:44vmax;right:-12%;top:10%;
+  background:radial-gradient(closest-side, rgba(120,108,235,0.8) 0%, rgba(94,72,214,0.5) 45%, rgba(70,48,160,0.24) 75%, transparent 100%);
+  animation:heroDrift2 15s ease-in-out infinite, heroMorph2 12s ease-in-out infinite;
+}
+.hero__blob--3{
+  width:48vmax;height:40vmax;left:20%;bottom:-20%;
+  background:radial-gradient(closest-side, rgba(142,147,245,0.75) 0%, rgba(90,95,224,0.45) 50%, rgba(76,63,166,0.22) 78%, transparent 100%);
+  animation:heroDrift3 22s ease-in-out infinite, heroMorph3 9s ease-in-out infinite;
+}
+.hero__blob--4{
+  width:24vmax;height:22vmax;left:45%;top:30%;
+  background:radial-gradient(closest-side, rgba(224,225,253,0.85) 0%, rgba(180,175,248,0.5) 45%, transparent 100%);
+  filter:blur(45px);
+  animation:heroDrift4 13s ease-in-out infinite, heroMorph2 7s ease-in-out infinite reverse;
+}
+.hero__blob--5{
+  width:70vmax;height:60vmax;left:5%;top:15%;
+  background:radial-gradient(closest-side, rgba(76,63,166,0.45) 0%, rgba(60,45,130,0.28) 55%, transparent 100%);
+  filter:blur(80px);
+  animation:heroDrift5 26s ease-in-out infinite, heroMorph1 14s ease-in-out infinite reverse;
+}
+
+@keyframes heroDrift1{
+  0%,100%{transform:translate(0,0) rotate(0deg) scale(1)}
+  25%{transform:translate(14vw,10vh) rotate(16deg) scale(1.15)}
+  50%{transform:translate(5vw,20vh) rotate(-10deg) scale(.9)}
+  75%{transform:translate(-9vw,7vh) rotate(11deg) scale(1.08)}
+}
+@keyframes heroDrift2{
+  0%,100%{transform:translate(0,0) rotate(0deg) scale(1)}
+  30%{transform:translate(-17vw,12vh) rotate(-20deg) scale(1.18)}
+  60%{transform:translate(-7vw,-10vh) rotate(14deg) scale(.85)}
+}
+@keyframes heroDrift3{
+  0%,100%{transform:translate(0,0) rotate(0deg) scale(1)}
+  20%{transform:translate(11vw,-14vh) rotate(17deg) scale(1.12)}
+  55%{transform:translate(-16vw,-6vh) rotate(-15deg) scale(1.2)}
+  80%{transform:translate(6vw,-17vh) rotate(8deg) scale(.9)}
+}
+@keyframes heroDrift4{
+  0%,100%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(-19vw,15vh) scale(1.3)}
+  66%{transform:translate(16vw,-11vh) scale(.8)}
+}
+@keyframes heroDrift5{
+  0%,100%{transform:translate(0,0) rotate(0deg) scale(1)}
+  35%{transform:translate(-8vw,9vh) rotate(-20deg) scale(1.08)}
+  70%{transform:translate(6vw,-7vh) rotate(12deg) scale(.94)}
+}
+@keyframes heroMorph1{
+  0%,100%{border-radius:58% 42% 63% 37% / 45% 55% 45% 55%}
+  33%{border-radius:40% 60% 45% 55% / 60% 35% 65% 40%}
+  66%{border-radius:65% 35% 50% 50% / 38% 62% 42% 58%}
+}
+@keyframes heroMorph2{
+  0%,100%{border-radius:45% 55% 60% 40% / 55% 40% 60% 45%}
+  50%{border-radius:62% 38% 42% 58% / 42% 58% 38% 62%}
+}
+@keyframes heroMorph3{
+  0%,100%{border-radius:50% 50% 55% 45% / 48% 52% 48% 52%}
+  25%{border-radius:38% 62% 48% 52% / 60% 42% 58% 40%}
+  75%{border-radius:60% 40% 38% 62% / 44% 58% 40% 60%}
+}
+
+.hero__glass{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  backdrop-filter:blur(38px) saturate(1.4) brightness(1.05);
+  -webkit-backdrop-filter:blur(38px) saturate(1.4) brightness(1.05);
+  background:
+    linear-gradient(115deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0) 30%, rgba(255,255,255,0) 65%, rgba(255,255,255,0.02) 100%),
+    rgba(10,8,25,0.12);
+}
+.hero__glass::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='hn'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23hn)'/%3E%3C/svg%3E");
+  opacity:0.05;mix-blend-mode:overlay;
+}
+.hero__vignette{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    radial-gradient(ellipse 65% 48% at 50% 30%, rgba(20,21,46,0.55) 0%, rgba(20,21,46,0.18) 55%, transparent 80%),
+    radial-gradient(ellipse at center, transparent 40%, rgba(20,21,46,0.3) 85%, rgba(20,21,46,0.55) 100%);
+}
+
+@media (prefers-reduced-motion: reduce){
+  .hero__blob{animation:none !important}
+}
+@media (max-width:640px){
+  .hero__blob--4, .hero__blob--5{display:none}
+  .hero__blob{filter:blur(40px)}
+  .hero__glass{backdrop-filter:blur(20px) saturate(1.2) brightness(1.03);-webkit-backdrop-filter:blur(20px) saturate(1.2) brightness(1.03)}
 }
 
 /* ============ TRUST BAR ============ */
@@ -347,7 +466,6 @@ body.nav-open{overflow:hidden}
   opacity:.55;transition:opacity .2s;
 }
 .trustbar__logos span:hover{opacity:1;color:var(--foreground)}
-.trustbar__rating{font-size:.9rem;color:var(--muted-foreground);white-space:nowrap}
 
 .skip-link{
   position:absolute;left:1rem;top:-4rem;z-index:200;
@@ -368,14 +486,14 @@ body.nav-open{overflow:hidden}
 .card{
   border-radius:1.5rem;padding:2rem;display:flex;flex-direction:column;gap:1rem;min-height:200px;
   position:relative;justify-content:center;
-  transition:transform .3s var(--ease-out), box-shadow .3s var(--ease-out);
+  transition:transform .7s var(--ease-out), box-shadow .7s var(--ease-out);
 }
 .card--light{background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
-.card--light:hover{transform:scale(1.025);box-shadow:var(--shadow-lg)}
-.card--dark{background:var(--foreground);color:rgba(255,255,255,0.92);overflow:hidden}
-.card--dark:hover{transform:scale(1.025);box-shadow:0 20px 45px -15px rgba(20,21,46,0.4)}
+.card--light:hover{transform:scale(1.02);box-shadow:var(--shadow-lg)}
+.card--dark{background:var(--foreground);color:rgba(255,255,255,0.92)}
+.card--dark:hover{transform:scale(1.02);box-shadow:0 20px 45px -15px rgba(20,21,46,0.4)}
 .card--dark::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n2'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n2)'/></svg>");
   opacity:0.04;mix-blend-mode:overlay;
 }
@@ -467,9 +585,9 @@ body.nav-open{overflow:hidden}
 .tpl-grid{display:grid;grid-template-columns:1fr;gap:1.75rem}
 @media (min-width:900px){.tpl-grid{grid-template-columns:1fr 1fr}}
 .tpl-card{
-  border-radius:1.5rem;overflow:hidden;transition:transform .3s var(--ease-out), box-shadow .3s var(--ease-out), opacity .3s, visibility .3s;
+  border-radius:1.5rem;overflow:hidden;transition:transform .7s var(--ease-out), box-shadow .7s var(--ease-out), opacity .3s, visibility .3s;
 }
-.tpl-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.tpl-card:hover{transform:scale(1.02);box-shadow:var(--shadow-lg)}
 .tpl-card.is-hidden{display:none}
 .tpl-card--wide{grid-column:1/-1}
 .tpl-card__frame{border-radius:1.5rem 1.5rem 0 0}
@@ -479,6 +597,8 @@ body.nav-open{overflow:hidden}
 .tpl-card:hover .tpl-card__viewport .tpl{transform:translateY(calc(-1 * (var(--tpl-h, 700px) - var(--tpl-vh, 380px))))}
 @media (prefers-reduced-motion: reduce){
   .tpl-card__viewport .tpl{transition:none}
+  .tpl-card{transition:none}
+  .tpl-card:hover{transform:none}
 }
 .tpl-card__meta{
   background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 1.5rem 1.5rem;
@@ -489,6 +609,9 @@ body.nav-open{overflow:hidden}
 
 .gallery-more{text-align:center;margin-top:3rem;display:flex;flex-direction:column;gap:1rem;align-items:center}
 .gallery-more p{color:var(--muted-foreground)}
+
+.tpl-grid.is-collapsed .tpl-card--extra{display:none}
+.gallery-expand{display:flex;justify-content:center;margin-top:2.5rem}
 
 /* ============ LIGHTBOX ============ */
 dialog.lightbox{
@@ -571,13 +694,27 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
   .branding-media__block{position:static;width:100% !important;height:9rem !important}
 }
 
+.branding-portfolio{margin-top:4.5rem}
+.branding-portfolio__toggle{display:flex;justify-content:center;margin-bottom:2.25rem}
+.branding-portfolio__grid{display:none;grid-template-columns:1fr;gap:1.25rem}
+.branding-portfolio__grid.is-open{display:grid}
+@media (min-width:640px){.branding-portfolio__grid.is-open{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:900px){.branding-portfolio__grid.is-open{grid-template-columns:repeat(3,1fr)}}
+.branding-portfolio__item{
+  aspect-ratio:4/3;border-radius:1.25rem;border:1px solid var(--border);
+  background:linear-gradient(135deg,var(--lavender-mist),#fff);
+  display:flex;align-items:flex-end;padding:1.1rem;
+  font-family:var(--font-mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground);
+  box-shadow:var(--shadow-sm);
+}
+
 /* ============ TESTIMONIALS ============ */
 .testimonial-grid{display:grid;grid-template-columns:1fr;gap:1.75rem}
 @media (min-width:900px){.testimonial-grid{grid-template-columns:repeat(3,1fr);align-items:start}}
 .testimonial-card{
   background:var(--card);border:1px solid var(--border);border-radius:1.5rem;padding:2rem;
   box-shadow:var(--shadow-sm);position:relative;display:flex;flex-direction:column;gap:1.25rem;
-  transition:transform .55s ease, box-shadow .55s ease;
+  transition:transform .7s var(--ease-out), box-shadow .7s var(--ease-out);
 }
 .testimonial-card:hover{transform:scale(1.02);box-shadow:var(--shadow-lg)}
 @media (prefers-reduced-motion: reduce){
@@ -589,63 +726,100 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
 .testimonial-card__who{display:flex;flex-direction:column;font-size:.9rem;color:var(--muted-foreground)}
 .testimonial-card__who b{font-family:var(--font-display);color:var(--foreground);font-weight:600}
 
-/* ============ PRICING ============ */
+/* ============ PRICING (dark, atmospheric) ============ */
+#pricing.section--dark::after{
+  background:
+    radial-gradient(closest-side at 18% 12%, rgba(142,147,245,0.2) 0%, transparent 65%),
+    radial-gradient(closest-side at 82% 88%, rgba(90,95,224,0.22) 0%, transparent 70%);
+  width:100%;height:100%;left:0;top:0;transform:none;
+  animation:pricingGlowBreathe 40s ease-in-out infinite;
+}
+@keyframes pricingGlowBreathe{0%,100%{opacity:1}50%{opacity:.7}}
+@media (prefers-reduced-motion: reduce){#pricing.section--dark::after{animation:none}}
+
 .pricing-head{max-width:36rem;margin-bottom:3.5rem}
 .pricing-grid{display:grid;grid-template-columns:1fr;gap:1.75rem;align-items:stretch}
-@media (min-width:640px){.pricing-grid{grid-template-columns:repeat(2,1fr)}}
-@media (min-width:1024px){
-  .pricing-grid{grid-template-columns:repeat(4,1fr);gap:1.5rem}
-  .pricing-grid .price-card{padding:1.85rem 1.5rem}
-  .pricing-grid .price-card--featured .price-card__inner{padding:1.85rem 1.5rem}
-  .pricing-grid .price-card__name{font-size:1.15rem}
-  .pricing-grid .price-card__price{font-size:1.65rem}
-  .pricing-grid .price-card__tagline{font-size:.88rem}
-  .pricing-grid .price-card__features li{font-size:.85rem}
-}
+@media (min-width:900px){.pricing-grid{grid-template-columns:repeat(3,1fr)}}
+
 .price-card{
-  background:var(--card);border:1px solid var(--border);border-radius:1.5rem;padding:2.25rem 2rem;
-  display:flex;flex-direction:column;gap:1.5rem;box-shadow:var(--shadow-sm);position:relative;
+  background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:1.5rem;padding:2.25rem 2rem;
+  display:flex;flex-direction:column;gap:1.5rem;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.12), var(--shadow-sm);
+  position:relative;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .price-card{background:rgba(255,255,255,0.1)}
 }
 .price-card--featured{
-  padding:2px;background:var(--gradient);box-shadow:var(--shadow-lg);
+  padding:2px;background:var(--gradient);box-shadow:var(--shadow-lg);backdrop-filter:none;-webkit-backdrop-filter:none;
 }
-@media (min-width:1024px){.price-card--featured{transform:translateY(-.75rem)}}
+@media (min-width:900px){.price-card--featured{transform:translateY(-.75rem)}}
 .price-card--featured .price-card__inner{
-  background:var(--card);border-radius:calc(1.5rem - 2px);padding:2.25rem 2rem;height:100%;
+  background:rgba(20,21,46,0.85);border-radius:calc(1.5rem - 2px);padding:2.25rem 2rem;height:100%;
   display:flex;flex-direction:column;gap:1.5rem;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .price-card--featured .price-card__inner{background:rgba(20,21,46,0.97)}
 }
 .price-card__badge{
   position:absolute;top:-.9rem;left:50%;transform:translateX(-50%);
   background:var(--gradient);color:#fff;font-family:var(--font-mono);font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;
-  padding:.4rem 1rem;border-radius:999px;white-space:nowrap;box-shadow:var(--shadow-accent);
+  padding:.4rem 1rem;border-radius:999px;white-space:nowrap;box-shadow:var(--shadow-accent);z-index:2;
 }
-.price-card__name{font-family:var(--font-display);font-weight:600;font-size:1.3rem}
-.price-card__price{font-family:var(--font-display);font-weight:600;font-size:2rem;display:flex;flex-direction:column;gap:.25rem}
-.price-card__price span{font-family:var(--font-mono);font-size:.8rem;color:var(--muted-foreground);font-weight:400}
-.price-card__tagline{color:var(--muted-foreground);font-size:.95rem;font-style:italic}
+.price-card__name{font-family:var(--font-display);font-weight:600;font-size:1.3rem;color:#fff}
+.price-card__price{font-family:var(--font-display);font-weight:600;font-size:2rem;display:flex;flex-direction:column;gap:.25rem;color:#fff}
+.price-card__price span{font-family:var(--font-mono);font-size:.8rem;color:rgba(255,255,255,0.55);font-weight:400}
+.price-card__tagline{color:rgba(255,255,255,0.65);font-size:.95rem;font-style:italic}
 .price-card__features{display:flex;flex-direction:column;gap:.7rem;flex:1}
-.price-card__features li{position:relative;padding-left:1.5rem;font-size:.92rem}
+.price-card__features li{position:relative;padding-left:1.5rem;font-size:.92rem;color:rgba(255,255,255,0.75)}
 .price-card__features li::before{
   content:"";position:absolute;left:0;top:.3em;width:14px;height:9px;
-  border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);
+  border-left:2px solid var(--accent-secondary);border-bottom:2px solid var(--accent-secondary);
   transform:rotate(-45deg);
 }
-.pricing-note{text-align:center;color:var(--muted-foreground);font-size:.9rem;margin-top:2.5rem}
+.pricing-note{text-align:center;color:rgba(255,255,255,0.55);font-size:.9rem;margin-top:2.5rem}
 
 .price-card__addon{
-  border-top:1px solid var(--border);padding-top:1rem;
+  border-top:1px solid rgba(255,255,255,0.14);padding-top:1rem;
   display:flex;flex-direction:column;gap:.2rem;
 }
-.price-card__addon-label{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-link)}
-.price-card__addon-price{font-weight:600;font-size:.95rem}
-.price-card__addon-price s{color:var(--muted-foreground);font-weight:400;margin-left:.4rem}
+.price-card__addon-label{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-secondary)}
+.price-card__addon-price{font-weight:600;font-size:.95rem;color:#fff}
+.price-card__addon-price s{color:rgba(255,255,255,0.5);font-weight:400;margin-left:.4rem}
+
+/* cursor-following spotlight (pointer-fine devices only) */
+.spotlight{position:relative;overflow:hidden}
+.spotlight::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%), rgba(142,147,245,0.15), transparent 70%);
+  opacity:0;transition:opacity .4s var(--ease-out);
+}
+@media (hover:hover) and (pointer:fine){.spotlight:hover::before{opacity:1}}
+@media (prefers-reduced-motion: reduce){.spotlight::before{display:none}}
+.spotlight > *{position:relative;z-index:1}
+
+/* ============ PRICING: branding add-on (horizontal card) ============ */
+.price-card--branding{
+  grid-column:1/-1;
+  display:grid;grid-template-columns:1fr;gap:1.5rem;align-items:center;
+}
+@media (min-width:900px){
+  .price-card--branding{grid-template-columns:1fr 1.6fr auto;gap:2.5rem}
+}
+.price-card--branding .price-card__intro{display:flex;flex-direction:column;gap:.4rem}
+.price-card--branding .price-card__features{
+  display:grid;grid-template-columns:1fr;gap:.6rem 2rem;flex:none;
+}
+@media (min-width:640px){.price-card--branding .price-card__features{grid-template-columns:1fr 1fr}}
 
 /* ============ CONTACT ============ */
 .contact-grid{display:grid;grid-template-columns:1fr;gap:3rem;align-items:start}
 @media (min-width:950px){.contact-grid{grid-template-columns:.9fr 1.1fr;gap:4rem}}
 .contact-pitch h2{color:#fff;margin-top:1.25rem;margin-bottom:1rem}
 .contact-pitch p{color:rgba(255,255,255,0.65);margin-bottom:2rem;max-width:32rem}
-.contact-meta{display:flex;flex-direction:column;gap:.9rem;font-family:var(--font-mono);font-size:.85rem;color:rgba(255,255,255,0.75)}
+.contact-meta{display:flex;flex-direction:column;gap:.9rem;font-family:var(--font-body);font-size:1rem;color:rgba(255,255,255,0.75)}
 .contact-meta a{text-decoration:underline;text-underline-offset:3px}
 .contact-meta__response{display:flex;align-items:center;gap:.5rem}
 
@@ -678,6 +852,20 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
   font-family:var(--font-mono);font-size:.7rem;color:var(--accent-link);margin-top:.15rem;
 }
 .field--prefilled .field__prefilled-note{display:flex}
+
+.field--checkbox{flex-direction:row;flex-wrap:wrap;align-items:center;gap:.35rem .6rem}
+.checkbox-label{display:flex;align-items:center;gap:.6rem;font-size:.92rem;cursor:pointer}
+.checkbox-label input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.branding-addon-note{flex-basis:100%;padding-left:1.7rem;font-size:.8rem;color:var(--muted-foreground)}
+
+.price-summary{
+  display:flex;flex-direction:column;gap:.15rem;
+  background:rgba(90,95,224,0.08);border-top:2px solid var(--accent);
+  border-radius:0 0 .75rem .75rem;padding:.85rem 1rem;margin-bottom:1.25rem;
+}
+.price-summary__label{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-link)}
+.price-summary__value{font-family:var(--font-display);font-weight:600;font-size:1.2rem}
+.price-summary__note{font-size:.78rem;color:var(--muted-foreground)}
 
 .contact-success{display:none;flex-direction:column;align-items:flex-start;gap:1rem;text-align:left;padding:1.5rem 0}
 .contact-success.is-visible{display:flex}
@@ -718,13 +906,12 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
   position:fixed;right:1.25rem;bottom:1.25rem;z-index:70;
   width:3rem;height:3rem;border-radius:50%;
   display:flex;align-items:center;justify-content:center;
-  background:rgba(255,255,255,0.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  border:1px solid var(--border);color:var(--foreground);box-shadow:var(--shadow-lg);
+  background:var(--gradient);border:1px solid transparent;color:#fff;box-shadow:var(--shadow-lg);
   opacity:0;transform:translateY(16px);pointer-events:none;
-  transition:opacity .3s var(--ease-out), transform .3s var(--ease-out), border-color .2s, color .2s;
+  transition:opacity .3s var(--ease-out), transform .3s var(--ease-out), background .3s var(--ease-out), color .3s var(--ease-out), border-color .3s var(--ease-out);
 }
 .back-to-top.is-visible{opacity:1;transform:translateY(0);pointer-events:auto}
-.back-to-top:hover{border-color:var(--accent);color:var(--accent-link)}
+.back-to-top:hover{background:#fff;color:var(--accent-link);border-color:var(--accent)}
 @media (prefers-reduced-motion: reduce){
   .back-to-top{transition:opacity .15s linear}
 }
@@ -775,11 +962,21 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
 
 <main id="top">
 <section class="hero section--dark" aria-labelledby="hero-heading">
+  <div class="hero__blobs" aria-hidden="true">
+    <div class="hero__blob hero__blob--5"></div>
+    <div class="hero__blob hero__blob--1"></div>
+    <div class="hero__blob hero__blob--3"></div>
+    <div class="hero__blob hero__blob--2"></div>
+    <div class="hero__blob hero__blob--4"></div>
+  </div>
+  <div class="hero__glass" aria-hidden="true"></div>
+  <div class="hero__vignette" aria-hidden="true"></div>
+
   <div class="container hero__content">
     <div class="hero__eyebrow reveal">
       <span class="eyebrow"><span class="eyebrow__dot eyebrow__dot--pulse"></span>WEBOLDAL. EGYSZERŰEN.</span>
     </div>
-    <h1 id="hero-heading" class="hero-headline reveal">Válassz egy stílust — mi a <span class="accent-italic">márkádra</span> szabjuk.</h1>
+    <h1 id="hero-heading" class="hero-headline reveal reveal-blur">Válassz egy stílust — mi a <span class="accent-italic">márkádra</span> szabjuk.</h1>
     <p class="hero__sub reveal">A HARIN kész, prémium weboldalstílusok közül segít választani, majd a te arculatodra és tartalmadra formálja. Gyors, kiszámítható, személyes.</p>
     <div class="hero__ctas reveal">
       <a href="#gallery" class="btn btn-primary">Stílusok böngészése <svg class="btn__arrow" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
@@ -808,6 +1005,14 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
     </div>
   </div>
 </section>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="brush" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="3" seed="4" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="90" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
 <section class="trustbar" aria-label="Referenciák">
   <div class="container trustbar__row">
     <span class="trustbar__label">Akikkel már dolgoztunk</span>
@@ -819,19 +1024,18 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
       <span>Ürge &amp; Társa</span>
       <span>Pipacs Klinika</span>
     </div>
-    <span class="trustbar__rating">★ 5.0 — ügyfélértékelések</span>
   </div>
 </section>
 <section class="section" id="intro" aria-labelledby="intro-heading">
   <div class="container">
-    <div class="intro-split reveal">
+    <div class="intro-split">
       <div>
-        <span class="eyebrow intro-split__eyebrow"><span class="eyebrow__dot"></span>MIT CSINÁL A HARIN?</span>
-        <h2 id="intro-heading" class="headline">Weboldal, ami <span class="accent-italic">bizalmat</span> épít.</h2>
+        <span class="eyebrow intro-split__eyebrow reveal"><span class="eyebrow__dot"></span>MIT CSINÁL A HARIN?</span>
+        <h2 id="intro-heading" class="headline reveal reveal-blur">Weboldal, ami <span class="accent-italic">bizalmat</span> épít.</h2>
       </div>
       <div class="intro-split__aside">
-        <p>A HARIN nem nulláról tervez minden alkalommal — egy gondosan válogatott stílusgalériából indulunk, amit a te márkádra és tartalmadra szabunk. Így gyorsabban, kiszámíthatóbban és mégis személyre szabottan jutsz el a végleges oldaladig.</p>
-        <a href="#process" class="btn btn-ghost" style="align-self:flex-start">Ismerd meg a folyamatot</a>
+        <p class="reveal">A HARIN nem nulláról tervez minden alkalommal — egy gondosan válogatott stílusgalériából indulunk, amit a te márkádra és tartalmadra szabunk. Így gyorsabban, kiszámíthatóbban és mégis személyre szabottan jutsz el a végleges oldaladig.</p>
+        <a href="#process" class="btn btn-ghost reveal" style="align-self:flex-start">Ismerd meg a folyamatot</a>
       </div>
     </div>
 
@@ -855,11 +1059,11 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
 </section>
 <section class="section" id="gallery" aria-labelledby="gallery-heading">
   <div class="container">
-    <div class="gallery-head reveal">
-      <span class="eyebrow"><span class="eyebrow__dot"></span>STÍLUSOK</span>
-      <h2 id="gallery-heading" class="headline" style="margin-top:1.25rem">Nézd meg <span class="accent-italic">nagyban</span>.</h2>
-      <p style="color:var(--muted-foreground);margin-top:1rem;font-size:1.05rem">Minden stílus élő, valódi elrendezés. Vidd az egeret a képre, és görgess bele.</p>
-      <p class="gallery-head__note">Ajánlatkérés után 24 órán belül felvesszük veled a kapcsolatot. Bekérjük a szükséges információkat — arculat, tartalmak, célok —, ezek alapján véglegesítjük a csomagodat, és már kezdődhet is a közös munka.</p>
+    <div class="gallery-head">
+      <span class="eyebrow reveal"><span class="eyebrow__dot"></span>STÍLUSOK</span>
+      <h2 id="gallery-heading" class="headline reveal reveal-blur" style="margin-top:1.25rem">Nézd meg <span class="accent-italic">nagyban</span>.</h2>
+      <p class="reveal" style="color:var(--muted-foreground);margin-top:1rem;font-size:1.05rem">Minden stílus élő, valódi elrendezés. Vidd az egeret a képre, és görgess bele.</p>
+      <p class="gallery-head__note reveal">Ajánlatkérés után 24 órán belül felvesszük veled a kapcsolatot. Bekérjük a szükséges információkat — arculat, tartalmak, célok —, ezek alapján véglegesítjük a csomagodat, és már kezdődhet is a közös munka.</p>
     </div>
 
     <div class="filter-pills reveal" role="group" aria-label="Stílusok szűrése kategória szerint">
@@ -871,7 +1075,7 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
       <button class="filter-pill" data-filter="landing" aria-pressed="false">Landing</button>
     </div>
 
-    <div class="tpl-grid" id="tplGrid">
+    <div class="tpl-grid is-collapsed" id="tplGrid">
 
       <!-- 1. Borostyán — Étterem — wide -->
       <article class="tpl-card tpl-card--wide reveal" data-category="etterem" data-template="Borostyán">
@@ -955,7 +1159,7 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
       </article>
 
       <!-- 4. Kvarc — Vállalkozás -->
-      <article class="tpl-card reveal" data-category="vallalkozas" data-template="Kvarc">
+      <article class="tpl-card tpl-card--extra reveal" data-category="vallalkozas" data-template="Kvarc">
         <div class="browser-frame tpl-card__frame">
           <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/kvarc</span></div>
           <div class="tpl-card__viewport" style="--tpl-h:720px;--tpl-vh:380px">
@@ -980,7 +1184,7 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
       </article>
 
       <!-- 5. Zafír — Szolgáltatás (jogi/pénzügyi tanácsadás) -->
-      <article class="tpl-card reveal" data-category="szolgaltatas" data-template="Zafír">
+      <article class="tpl-card tpl-card--extra reveal" data-category="szolgaltatas" data-template="Zafír">
         <div class="browser-frame tpl-card__frame">
           <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/zafir</span></div>
           <div class="tpl-card__viewport" style="--tpl-h:720px;--tpl-vh:380px">
@@ -1009,7 +1213,7 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
       </article>
 
       <!-- 6. Mályva — Landing -->
-      <article class="tpl-card reveal" data-category="landing" data-template="Mályva">
+      <article class="tpl-card tpl-card--extra reveal" data-category="landing" data-template="Mályva">
         <div class="browser-frame tpl-card__frame">
           <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/malyva</span></div>
           <div class="tpl-card__viewport" style="--tpl-h:720px;--tpl-vh:380px">
@@ -1035,7 +1239,7 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
       </article>
 
       <!-- 7. Cédrus — Szolgáltatás (consulting steps) -->
-      <article class="tpl-card reveal" data-category="szolgaltatas" data-template="Cédrus">
+      <article class="tpl-card tpl-card--extra reveal" data-category="szolgaltatas" data-template="Cédrus">
         <div class="browser-frame tpl-card__frame">
           <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/cedrus</span></div>
           <div class="tpl-card__viewport" style="--tpl-h:760px;--tpl-vh:380px">
@@ -1060,7 +1264,7 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
       </article>
 
       <!-- 8. Opál — Portfólió (pasztell) -->
-      <article class="tpl-card reveal" data-category="portfolio" data-template="Opál">
+      <article class="tpl-card tpl-card--extra reveal" data-category="portfolio" data-template="Opál">
         <div class="browser-frame tpl-card__frame">
           <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/opal</span></div>
           <div class="tpl-card__viewport" style="--tpl-h:720px;--tpl-vh:380px">
@@ -1085,7 +1289,7 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
       </article>
 
       <!-- 9. Bazalt — Étterem (bár, sötét, menü) -->
-      <article class="tpl-card reveal" data-category="etterem" data-template="Bazalt">
+      <article class="tpl-card tpl-card--extra reveal" data-category="etterem" data-template="Bazalt">
         <div class="browser-frame tpl-card__frame">
           <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/bazalt</span></div>
           <div class="tpl-card__viewport" style="--tpl-h:760px;--tpl-vh:380px">
@@ -1112,6 +1316,12 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
 
     </div>
 
+    <div class="gallery-expand">
+      <button type="button" class="btn btn-ghost" id="galleryExpandBtn" aria-expanded="false" aria-controls="tplGrid">
+        További stílusok megtekintése
+      </button>
+    </div>
+
     <div class="gallery-more reveal">
       <p>Nem találod az igazit? Egyedi irányt is tervezünk.</p>
       <a href="#contact" class="btn btn-ghost">Beszéljünk az egyedi igényről</a>
@@ -1120,9 +1330,9 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
 </section>
 <section class="section section--dark" id="process" aria-labelledby="process-heading">
   <div class="container">
-    <div class="process-head reveal">
-      <span class="eyebrow"><span class="eyebrow__dot"></span>FOLYAMAT</span>
-      <h2 id="process-heading" class="headline" style="margin-top:1.25rem;color:#fff">Így dolgozunk.</h2>
+    <div class="process-head">
+      <span class="eyebrow reveal"><span class="eyebrow__dot"></span>FOLYAMAT</span>
+      <h2 id="process-heading" class="headline reveal reveal-blur" style="margin-top:1.25rem;color:#fff">Így dolgozunk.</h2>
     </div>
 
     <div class="process-timeline reveal">
@@ -1169,49 +1379,39 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
         </ul>
         <button class="btn btn-primary" style="align-self:flex-start" data-pkg-modal="Arculattervezés">Arculattervezést kérek</button>
       </div>
-      <div class="branding-media reveal" aria-hidden="true">
-        <div class="branding-media__block branding-media__block--a"><span>Logó verziók</span></div>
-        <div class="branding-media__block branding-media__block--b"><span>Színpaletta</span></div>
-        <div class="branding-media__block branding-media__block--c"><span>Brand guide</span></div>
+      <div class="branding-media" aria-hidden="true">
+        <div class="branding-media__block branding-media__block--a reveal"><span>Logó verziók</span></div>
+        <div class="branding-media__block branding-media__block--b reveal"><span>Színpaletta</span></div>
+        <div class="branding-media__block branding-media__block--c reveal"><span>Brand guide</span></div>
+      </div>
+    </div>
+
+    <div class="branding-portfolio">
+      <div class="branding-portfolio__toggle">
+        <button type="button" class="btn btn-ghost" id="portfolioExpandBtn" aria-expanded="false" aria-controls="portfolioGrid">
+          Korábbi arculati munkáink
+        </button>
+      </div>
+      <div class="branding-portfolio__grid" id="portfolioGrid">
+        <div class="branding-portfolio__item reveal"><span>Logó — Nomádbor</span></div>
+        <div class="branding-portfolio__item reveal"><span>Brand guide részlet</span></div>
+        <div class="branding-portfolio__item reveal"><span>Színpaletta — Fűzfa Stúdió</span></div>
+        <div class="branding-portfolio__item reveal"><span>Logó — Pipacs Klinika</span></div>
+        <div class="branding-portfolio__item reveal"><span>E-mail aláírás minta</span></div>
+        <div class="branding-portfolio__item reveal"><span>Logó — Kelta Kávé</span></div>
       </div>
     </div>
   </div>
 </section>
-<section class="section" aria-labelledby="testimonials-heading">
+<section class="section section--dark" id="pricing" aria-labelledby="pricing-heading">
   <div class="container">
-    <div class="gallery-head reveal">
-      <span class="eyebrow"><span class="eyebrow__dot"></span>VÉLEMÉNYEK</span>
-      <h2 id="testimonials-heading" class="headline" style="margin-top:1.25rem">Amit az ügyfeleink <span class="accent-italic">mondanak</span>.</h2>
+    <div class="pricing-head">
+      <span class="eyebrow reveal"><span class="eyebrow__dot"></span>ÁRAK</span>
+      <h2 id="pricing-heading" class="headline reveal reveal-blur" style="margin-top:1.25rem;color:#fff">Átlátható <span class="accent-italic">csomagok</span>, meglepetések nélkül.</h2>
     </div>
 
-    <div class="testimonial-grid reveal">
-      <div class="testimonial-card">
-        <span class="testimonial-card__quotemark" aria-hidden="true">&ldquo;</span>
-        <p class="testimonial-card__quote">„Két hét alatt megvolt a végleges oldalunk — a galériából választott stílust szinte fel sem ismertem, annyira a miénknek éreztem a végén.”</p>
-        <span class="testimonial-card__who"><b>Farkas Enikő</b>Nomádbor, borászat</span>
-      </div>
-      <div class="testimonial-card">
-        <span class="testimonial-card__quotemark" aria-hidden="true">&ldquo;</span>
-        <p class="testimonial-card__quote">„Pontosan tudtam, mire számíthatok az elejétől fogva — se meglepetés, se kényszeredett várakozás. Ezt a kiszámíthatóságot kerestem.”</p>
-        <span class="testimonial-card__who"><b>Both Gergő</b>Fűzfa Stúdió</span>
-      </div>
-      <div class="testimonial-card">
-        <span class="testimonial-card__quotemark" aria-hidden="true">&ldquo;</span>
-        <p class="testimonial-card__quote">„Végre nem kellett heteken át egyeztetni a design irányról — megmutatták a kész stílusokat, kiválasztottunk egyet, és ők hozták életre.”</p>
-        <span class="testimonial-card__who"><b>Pipacs Réka</b>Pipacs Klinika</span>
-      </div>
-    </div>
-  </div>
-</section>
-<section class="section" id="pricing" aria-labelledby="pricing-heading">
-  <div class="container">
-    <div class="pricing-head reveal">
-      <span class="eyebrow"><span class="eyebrow__dot"></span>ÁRAK</span>
-      <h2 id="pricing-heading" class="headline" style="margin-top:1.25rem">Átlátható <span class="accent-italic">csomagok</span>, meglepetések nélkül.</h2>
-    </div>
-
-    <div class="pricing-grid reveal">
-      <div class="price-card">
+    <div class="pricing-grid">
+      <div class="price-card spotlight reveal">
         <div>
           <span class="price-card__name">Basic</span>
           <div class="price-card__price">50.000 Ft</div>
@@ -1230,12 +1430,12 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
           <span class="price-card__addon-label">Arculattervezés mellé</span>
           <span class="price-card__addon-price">40.000 Ft <s>60.000 Ft</s></span>
         </div>
-        <button class="btn btn-outline" data-pkg-select="Basic">Ezt választom</button>
+        <button class="btn btn-outline" data-pkg-modal="Basic">Ezt választom</button>
       </div>
 
-      <div class="price-card price-card--featured">
+      <div class="price-card price-card--featured reveal">
         <span class="price-card__badge">Legnépszerűbb</span>
-        <div class="price-card__inner">
+        <div class="price-card__inner spotlight">
           <div>
             <span class="price-card__name">Pro</span>
             <div class="price-card__price">60.000 Ft</div>
@@ -1255,11 +1455,11 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
             <span class="price-card__addon-label">Arculattervezés mellé</span>
             <span class="price-card__addon-price">30.000 Ft <s>60.000 Ft</s></span>
           </div>
-          <button class="btn btn-primary" data-pkg-select="Pro">Ezt választom</button>
+          <button class="btn btn-primary" data-pkg-modal="Pro">Ezt választom</button>
         </div>
       </div>
 
-      <div class="price-card">
+      <div class="price-card spotlight reveal">
         <div>
           <span class="price-card__name">Plus</span>
           <div class="price-card__price">80.000 Ft-tól <span>egyedi ajánlat</span></div>
@@ -1278,15 +1478,15 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
           <span class="price-card__addon-label">Arculattervezés mellé</span>
           <span class="price-card__addon-price">20.000 Ft <s>60.000 Ft</s></span>
         </div>
-        <button class="btn btn-outline" data-pkg-select="Plus">Ajánlatot kérek</button>
+        <button class="btn btn-outline" data-pkg-modal="Plus">Ajánlatot kérek</button>
       </div>
 
-      <div class="price-card">
-        <div>
+      <div class="price-card price-card--branding spotlight reveal">
+        <div class="price-card__intro">
           <span class="price-card__name">Arculattervezés</span>
           <div class="price-card__price">60.000 Ft</div>
+          <p class="price-card__tagline">„Vizuális identitás, ami minden felületen megállja a helyét.”</p>
         </div>
-        <p class="price-card__tagline">„Vizuális identitás, ami minden felületen megállja a helyét.”</p>
         <ul class="price-card__features">
           <li>Logótervezés — 2 kidolgozott verzió</li>
           <li>Színrendszer és tipográfia</li>
@@ -1301,13 +1501,39 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
     <p class="pricing-note reveal">Az árak tájékoztató jellegűek és egyszeri díjak — a pontos, személyre szabott ajánlatot 24 órán belül küldjük.</p>
   </div>
 </section>
+<section class="section" aria-labelledby="testimonials-heading">
+  <div class="container">
+    <div class="gallery-head">
+      <span class="eyebrow reveal"><span class="eyebrow__dot"></span>VÉLEMÉNYEK</span>
+      <h2 id="testimonials-heading" class="headline reveal reveal-blur" style="margin-top:1.25rem">Amit az ügyfeleink <span class="accent-italic">mondanak</span>.</h2>
+    </div>
+
+    <div class="testimonial-grid">
+      <div class="testimonial-card reveal">
+        <span class="testimonial-card__quotemark" aria-hidden="true">&ldquo;</span>
+        <p class="testimonial-card__quote">„Két hét alatt megvolt a végleges oldalunk — a galériából választott stílust szinte fel sem ismertem, annyira a miénknek éreztem a végén.”</p>
+        <span class="testimonial-card__who"><b>Farkas Enikő</b>Nomádbor, borászat</span>
+      </div>
+      <div class="testimonial-card reveal">
+        <span class="testimonial-card__quotemark" aria-hidden="true">&ldquo;</span>
+        <p class="testimonial-card__quote">„Pontosan tudtam, mire számíthatok az elejétől fogva — se meglepetés, se kényszeredett várakozás. Ezt a kiszámíthatóságot kerestem.”</p>
+        <span class="testimonial-card__who"><b>Both Gergő</b>Fűzfa Stúdió</span>
+      </div>
+      <div class="testimonial-card reveal">
+        <span class="testimonial-card__quotemark" aria-hidden="true">&ldquo;</span>
+        <p class="testimonial-card__quote">„Végre nem kellett heteken át egyeztetni a design irányról — megmutatták a kész stílusokat, kiválasztottunk egyet, és ők hozták életre.”</p>
+        <span class="testimonial-card__who"><b>Pipacs Réka</b>Pipacs Klinika</span>
+      </div>
+    </div>
+  </div>
+</section>
 <section class="section section--dark" id="contact" aria-labelledby="contact-heading">
   <div class="container contact-grid">
-    <div class="contact-pitch reveal">
-      <span class="eyebrow"><span class="eyebrow__dot"></span>KEZDJÜK EL</span>
-      <h2 id="contact-heading" class="headline">Mesélj a <span class="accent-italic">terveidről</span>.</h2>
-      <p>Küldd el pár mondatban, mit szeretnél, és 24 órán belül jelentkezünk egy személyre szabott ajánlattal.</p>
-      <div class="contact-meta">
+    <div class="contact-pitch">
+      <span class="eyebrow reveal"><span class="eyebrow__dot"></span>KEZDJÜK EL</span>
+      <h2 id="contact-heading" class="headline reveal reveal-blur">Mesélj a <span class="accent-italic">terveidről</span>.</h2>
+      <p class="reveal">Küldd el pár mondatban, mit szeretnél, és 24 órán belül jelentkezünk egy személyre szabott ajánlattal.</p>
+      <div class="contact-meta reveal">
         <a href="mailto:szia@harin.hu">szia@harin.hu</a>
         <a href="tel:+36301234567">+36 30 123 4567</a>
         <span class="contact-meta__response"><span class="eyebrow__dot eyebrow__dot--pulse"></span>Válaszidő: 24 órán belül</span>
@@ -1353,7 +1579,7 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
         <div class="field" data-field="package">
           <label for="fPackage">Csomag</label>
           <select id="fPackage" name="package">
-            <option value="">Még nem tudom</option>
+            <option>Egyeztetést követően döntök</option>
             <option>Basic</option>
             <option>Pro</option>
             <option>Plus</option>
@@ -1361,6 +1587,19 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
           </select>
           <span class="field__prefilled-note">✓ Előre kitöltve a választásod alapján</span>
         </div>
+        <div class="field field--checkbox" data-field="brandingAddon">
+          <label class="checkbox-label" for="fBrandingAddon">
+            <input type="checkbox" id="fBrandingAddon" name="brandingAddon">
+            <span>Arculattervezést is kérek a csomag mellé</span>
+          </label>
+          <span class="branding-addon-note"></span>
+        </div>
+        <div class="price-summary" hidden>
+          <span class="price-summary__label">Becsült összeg</span>
+          <span class="price-summary__value"></span>
+          <span class="price-summary__note"></span>
+        </div>
+        <input type="hidden" name="calculatedTotal" value="">
         <div class="field">
           <label for="fMessage">Üzenet *</label>
           <textarea id="fMessage" name="message" required></textarea>
@@ -1483,7 +1722,7 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
         <div class="field" data-field="package">
           <label for="qPackage">Csomag</label>
           <select id="qPackage" name="package">
-            <option value="">Még nem tudom</option>
+            <option>Egyeztetést követően döntök</option>
             <option>Basic</option>
             <option>Pro</option>
             <option>Plus</option>
@@ -1491,6 +1730,19 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
           </select>
           <span class="field__prefilled-note">✓ Előre kitöltve a választásod alapján</span>
         </div>
+        <div class="field field--checkbox" data-field="brandingAddon">
+          <label class="checkbox-label" for="qBrandingAddon">
+            <input type="checkbox" id="qBrandingAddon" name="brandingAddon">
+            <span>Arculattervezést is kérek a csomag mellé</span>
+          </label>
+          <span class="branding-addon-note"></span>
+        </div>
+        <div class="price-summary" hidden>
+          <span class="price-summary__label">Becsült összeg</span>
+          <span class="price-summary__value"></span>
+          <span class="price-summary__note"></span>
+        </div>
+        <input type="hidden" name="calculatedTotal" value="">
         <div class="field">
           <label for="qMessage">Üzenet *</label>
           <textarea id="qMessage" name="message" required></textarea>
@@ -1527,7 +1779,7 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
       entries.forEach(function(entry){
         if(entry.isIntersecting){
           var group = entry.target.parentElement ? entry.target.parentElement.querySelectorAll('.reveal') : [entry.target];
-          entry.target.style.transitionDelay = (Array.prototype.indexOf.call(group, entry.target) * 0.08) + 's';
+          entry.target.style.transitionDelay = (Array.prototype.indexOf.call(group, entry.target) * 0.13) + 's';
           entry.target.classList.add('is-visible');
           io.unobserve(entry.target);
         }
@@ -1585,6 +1837,65 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
     resizeTimer = setTimeout(measureTplPan, 200);
   });
 
+  /* ---------- Gallery: 3-card limit + expand/collapse ---------- */
+  var tplGrid = document.getElementById('tplGrid');
+  var galleryExpandBtn = document.getElementById('galleryExpandBtn');
+  var galleryExpanded = false;
+
+  function expandGallery(){
+    if(galleryExpanded) return;
+    galleryExpanded = true;
+    tplGrid.classList.remove('is-collapsed');
+    measureTplPan(); /* extra cards were display:none, so their pan distance couldn't be measured until now */
+    var freshCards = tplGrid.querySelectorAll('.tpl-card--extra.reveal:not(.is-visible)');
+    requestAnimationFrame(function(){
+      freshCards.forEach(function(card, i){
+        card.style.transitionDelay = reduceMotion ? '0s' : (i * 0.13) + 's';
+        card.classList.add('is-visible');
+      });
+    });
+    galleryExpandBtn.textContent = 'Kevesebb megjelenítése';
+    galleryExpandBtn.setAttribute('aria-expanded', 'true');
+  }
+  function collapseGallery(shouldScroll){
+    galleryExpanded = false;
+    tplGrid.classList.add('is-collapsed');
+    galleryExpandBtn.textContent = 'További stílusok megtekintése';
+    galleryExpandBtn.setAttribute('aria-expanded', 'false');
+    if(shouldScroll){
+      document.getElementById('gallery').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth'});
+    }
+  }
+  galleryExpandBtn.addEventListener('click', function(){
+    if(galleryExpanded) collapseGallery(true);
+    else expandGallery();
+  });
+
+  /* ---------- Branding: expandable "korábbi munkáink" portfolio grid ---------- */
+  var portfolioGrid = document.getElementById('portfolioGrid');
+  var portfolioExpandBtn = document.getElementById('portfolioExpandBtn');
+  var portfolioExpanded = false;
+  portfolioExpandBtn.addEventListener('click', function(){
+    portfolioExpanded = !portfolioExpanded;
+    if(portfolioExpanded){
+      portfolioGrid.classList.add('is-open');
+      var items = portfolioGrid.querySelectorAll('.reveal:not(.is-visible)');
+      requestAnimationFrame(function(){
+        items.forEach(function(item, i){
+          item.style.transitionDelay = reduceMotion ? '0s' : (i * 0.13) + 's';
+          item.classList.add('is-visible');
+        });
+      });
+      portfolioExpandBtn.textContent = 'Kevesebb megjelenítése';
+      portfolioExpandBtn.setAttribute('aria-expanded', 'true');
+    } else {
+      portfolioGrid.classList.remove('is-open');
+      portfolioExpandBtn.textContent = 'Korábbi arculati munkáink';
+      portfolioExpandBtn.setAttribute('aria-expanded', 'false');
+      document.getElementById('branding').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth'});
+    }
+  });
+
   /* ---------- Gallery filters ---------- */
   var filterPills = document.querySelectorAll('.filter-pill');
   var tplCards = document.querySelectorAll('.tpl-card');
@@ -1594,6 +1905,11 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
       pill.classList.add('is-active');
       pill.setAttribute('aria-pressed','true');
       var filter = pill.getAttribute('data-filter');
+      if(filter === 'all'){
+        collapseGallery(false);
+      } else {
+        expandGallery();
+      }
       tplCards.forEach(function(card){
         var match = (filter === 'all' || card.getAttribute('data-category') === filter);
         card.classList.toggle('is-hidden', !match);
@@ -1712,6 +2028,70 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
       });
     });
 
+    /* ---- branding add-on checkbox + live price calculator ---- */
+    var packageSelect = form.querySelector('[name="package"]');
+    var brandingWrap = form.querySelector('[data-field="brandingAddon"]');
+    var brandingCheckbox = form.querySelector('[name="brandingAddon"]');
+    var brandingNote = form.querySelector('.branding-addon-note');
+    var summary = form.querySelector('.price-summary');
+    var summaryValue = summary ? summary.querySelector('.price-summary__value') : null;
+    var summaryNote = summary ? summary.querySelector('.price-summary__note') : null;
+    var calcTotalInput = form.querySelector('[name="calculatedTotal"]');
+
+    var packageCalc = {
+      'Basic': {label:'50.000 Ft', addonNote:'+40.000 Ft (60.000 Ft helyett)', totalLabel:'90.000 Ft'},
+      'Pro': {label:'60.000 Ft', addonNote:'+30.000 Ft', totalLabel:'90.000 Ft'},
+      'Plus': {label:'80.000 Ft-tól', addonNote:'+20.000 Ft', totalLabel:'100.000 Ft-tól', totalNote:'a pontos árat az ajánlatban rögzítjük'},
+      'Arculattervezés': {label:'60.000 Ft', standalone:true}
+    };
+
+    function updateCalculator(){
+      if(!packageSelect) return;
+      var pkg = packageSelect.value;
+      var info = packageCalc[pkg];
+
+      if(brandingWrap){
+        brandingWrap.style.display = (info && info.standalone) ? 'none' : '';
+      }
+      if(brandingNote){
+        brandingNote.textContent = (info && !info.standalone) ? info.addonNote : 'kedvezményes áron a választott csomag mellé';
+      }
+      if(!summary) return;
+
+      if(!info){
+        /* "Egyeztetést követően döntök" */
+        summary.hidden = false;
+        if(summaryValue) summaryValue.textContent = 'Az árat az egyeztetés után pontosítjuk.';
+        if(summaryNote) summaryNote.textContent = '';
+        if(calcTotalInput) calcTotalInput.value = '';
+        return;
+      }
+
+      if(info.standalone){
+        summary.hidden = false;
+        if(summaryValue) summaryValue.textContent = info.label;
+        if(summaryNote) summaryNote.textContent = '';
+        if(calcTotalInput) calcTotalInput.value = info.label;
+        return;
+      }
+
+      var withAddon = !!(brandingCheckbox && brandingCheckbox.checked);
+      summary.hidden = false;
+      if(withAddon){
+        if(summaryValue) summaryValue.textContent = info.totalLabel;
+        if(summaryNote) summaryNote.textContent = info.totalNote || '';
+        if(calcTotalInput) calcTotalInput.value = info.totalLabel;
+      } else {
+        if(summaryValue) summaryValue.textContent = info.label;
+        if(summaryNote) summaryNote.textContent = '';
+        if(calcTotalInput) calcTotalInput.value = info.label;
+      }
+    }
+
+    if(packageSelect) packageSelect.addEventListener('change', updateCalculator);
+    if(brandingCheckbox) brandingCheckbox.addEventListener('change', updateCalculator);
+    updateCalculator();
+
     function showSuccess(){
       form.classList.add('is-hidden');
       if(successBox) successBox.classList.add('is-visible');
@@ -1723,6 +2103,7 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
       form.reset();
       form.querySelectorAll('.has-error').forEach(function(w){ w.classList.remove('has-error'); });
       if(statusEl) statusEl.textContent = '';
+      updateCalculator();
     }
 
     return { showSuccess: showSuccess, reset: reset };
@@ -1738,7 +2119,10 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
     var wrap = form.querySelector('[data-field="' + fieldName + '"]');
     if(!wrap) return;
     var control = wrap.querySelector('select, input');
-    if(control) control.value = value;
+    if(control){
+      control.value = value;
+      control.dispatchEvent(new Event('change', {bubbles:true}));
+    }
     wrap.classList.add('field--prefilled');
   }
 
@@ -1780,25 +2164,29 @@ dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
     openQuoteModal({ template: t }, lightboxRequest);
   });
 
-  /* Basic / Pro / Plus keep the existing "scroll to the bottom form" behavior */
-  var fName = document.getElementById('fName');
-  function scrollToContactAndFocus(){
-    document.getElementById('contact').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth'});
-    window.setTimeout(function(){ fName.focus(); }, reduceMotion ? 0 : 500);
-  }
-  document.querySelectorAll('[data-pkg-select]').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      highlightField(bottomForm, 'package', btn.getAttribute('data-pkg-select'));
-      scrollToContactAndFocus();
-    });
-  });
-
-  /* Branding CTAs (new "Arculattervezés" card + branding section) open the quote modal with "package" pre-filled */
+  /* All pricing CTAs (Basic/Pro/Plus/Arculattervezés) + the branding section CTA open the quote modal with "package" pre-filled */
   document.querySelectorAll('[data-pkg-modal]').forEach(function(btn){
     btn.addEventListener('click', function(){
       openQuoteModal({ package: btn.getAttribute('data-pkg-modal') }, btn);
     });
   });
+
+  /* ---------- Pricing card cursor spotlight (pointer-fine, non-reduced-motion only) ---------- */
+  if(!reduceMotion && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches){
+    document.querySelectorAll('.spotlight').forEach(function(surface){
+      var raf = null;
+      surface.addEventListener('mousemove', function(e){
+        var rect = surface.getBoundingClientRect();
+        var x = e.clientX - rect.left;
+        var y = e.clientY - rect.top;
+        if(raf) cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(function(){
+          surface.style.setProperty('--mx', x + 'px');
+          surface.style.setProperty('--my', y + 'px');
+        });
+      });
+    });
+  }
 
   /* ---------- Back to top ---------- */
   var backToTop = document.getElementById('backToTop');
