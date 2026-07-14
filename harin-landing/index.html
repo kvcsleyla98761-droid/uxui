@@ -306,19 +306,35 @@ body.nav-open{overflow:hidden}
   display:grid;grid-template-columns:1fr;justify-items:center;
   padding-bottom:5rem;
 }
-.hero__frame{
-  border-radius:2rem;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,0.45);
-  animation:float 6s ease-in-out infinite;
+/* slot: owns floating position/animation, never the hover-zoom transform */
+.hero__frame-slot{display:none}
+.hero__frame-slot--main{
+  display:block;width:min(100%,720px);position:relative;z-index:2;
+  animation:heroFloatCenter 6s ease-in-out infinite;
 }
-@media (prefers-reduced-motion: reduce){.hero__frame{animation:none}}
-.hero__frame--side{display:none}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-.hero__frame--main{width:min(100%,720px);position:relative;z-index:2}
+@keyframes heroFloatCenter{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes heroFloatLeft{0%,100%{transform:translateX(30%) scale(.88) translateY(0)}50%{transform:translateX(30%) scale(.88) translateY(-8px)}}
+@keyframes heroFloatRight{0%,100%{transform:translateX(-30%) scale(.88) translateY(0)}50%{transform:translateX(-30%) scale(.88) translateY(-8px)}}
 @media (min-width:900px){
   .hero__collage{grid-template-columns:.7fr 1fr .7fr;align-items:center;gap:-2rem}
-  .hero__frame--side{display:block;opacity:.85}
-  .hero__frame--left{animation-delay:.3s;transform:translateX(30%) scale(.88)}
-  .hero__frame--right{animation-delay:.9s;transform:translateX(-30%) scale(.88)}
+  .hero__frame-slot{display:block;opacity:.85}
+  .hero__frame-slot--left{animation:heroFloatLeft 6s ease-in-out infinite;animation-delay:.3s}
+  .hero__frame-slot--right{animation:heroFloatRight 6s ease-in-out infinite;animation-delay:.9s}
+}
+@media (prefers-reduced-motion: reduce){
+  .hero__frame-slot--main{animation:none}
+  .hero__frame-slot--left{animation:none;transform:translateX(30%) scale(.88)}
+  .hero__frame-slot--right{animation:none;transform:translateX(-30%) scale(.88)}
+}
+/* inner box: owns the visual chrome + hover zoom, independent of the slot's transform */
+.hero__frame{
+  border-radius:2rem;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,0.45);
+  transition:transform .4s ease;
+}
+.hero__frame:hover{transform:scale(1.03)}
+@media (prefers-reduced-motion: reduce){
+  .hero__frame{transition:none}
+  .hero__frame:hover{transform:none}
 }
 
 /* ============ TRUST BAR ============ */
@@ -350,10 +366,14 @@ body.nav-open{overflow:hidden}
 .card-grid{display:grid;grid-template-columns:1fr;gap:1.5rem}
 @media (min-width:800px){.card-grid{grid-template-columns:repeat(3,1fr)}}
 .card{
-  border-radius:1.5rem;padding:2rem;display:flex;flex-direction:column;gap:1rem;min-height:280px;
+  border-radius:1.5rem;padding:2rem;display:flex;flex-direction:column;gap:1rem;min-height:200px;
+  position:relative;justify-content:center;
+  transition:transform .3s var(--ease-out), box-shadow .3s var(--ease-out);
 }
 .card--light{background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
-.card--dark{background:var(--foreground);color:rgba(255,255,255,0.92);position:relative;overflow:hidden}
+.card--light:hover{transform:scale(1.025);box-shadow:var(--shadow-lg)}
+.card--dark{background:var(--foreground);color:rgba(255,255,255,0.92);overflow:hidden}
+.card--dark:hover{transform:scale(1.025);box-shadow:0 20px 45px -15px rgba(20,21,46,0.4)}
 .card--dark::before{
   content:"";position:absolute;inset:0;pointer-events:none;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n2'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n2)'/></svg>");
@@ -363,10 +383,19 @@ body.nav-open{overflow:hidden}
 .card__title{font-family:var(--font-display);font-size:1.35rem;font-weight:600}
 .card__body{color:var(--muted-foreground);font-size:.98rem}
 .card--dark .card__body{color:rgba(255,255,255,0.65)}
-.card__media{
-  border-radius:1rem;height:9rem;background:linear-gradient(135deg, var(--lavender-mist), #fff);
-  margin-top:auto;
+@media (prefers-reduced-motion: reduce){
+  .card{transition:none}
+  .card--light:hover,.card--dark:hover{transform:none}
 }
+
+.card-arrow{
+  display:none;position:absolute;top:50%;right:-1.35rem;transform:translateY(-50%);
+  width:22px;height:22px;border-radius:50%;background:var(--gradient);
+  align-items:center;justify-content:center;z-index:3;
+  box-shadow:0 0 0 5px var(--background);
+}
+.card-arrow svg{width:10px;height:10px}
+@media (min-width:800px){.card-arrow{display:flex}}
 
 /* ============ MINI TEMPLATE PREVIEWS (tpl system) ============ */
 .tpl{width:100%;background:var(--tpl-bg,#eee);color:var(--tpl-fg,#222);font-family:var(--font-body);position:relative}
@@ -404,12 +433,6 @@ body.nav-open{overflow:hidden}
 .tpl__grid-block{border-radius:12px;background:rgba(127,127,127,.14);min-height:64px;padding:10px;font-size:9px}
 .tpl__stat{font-family:var(--font-display);font-size:20px;font-weight:600;color:var(--tpl-accent)}
 
-/* shop layout (zafir) */
-.tpl__shop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 22px 30px}
-.tpl__product{border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);overflow:hidden}
-.tpl__product-media{height:56px;background:linear-gradient(135deg,var(--tpl-accent),var(--tpl-accent2,var(--tpl-accent)))}
-.tpl__product-tag{font-family:var(--font-mono);font-size:9px;padding:5px 8px;color:var(--tpl-accent)}
-
 /* menu / list layout (bazalt / cedrus steps) */
 .tpl__list{padding:0 22px 30px;display:flex;flex-direction:column;gap:10px}
 .tpl__list-row{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px dashed rgba(127,127,127,.3);font-size:11px}
@@ -430,6 +453,7 @@ body.nav-open{overflow:hidden}
 
 /* ============ GALLERY ============ */
 .gallery-head{max-width:40rem;margin-bottom:2.5rem}
+.gallery-head__note{color:var(--muted-foreground);margin-top:1rem;font-size:.9rem;line-height:1.6}
 .filter-pills{display:flex;gap:.6rem;overflow-x:auto;padding-bottom:.5rem;margin-bottom:2.5rem;scrollbar-width:none}
 .filter-pills::-webkit-scrollbar{display:none}
 .filter-pill{
@@ -484,27 +508,68 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
 .lightbox__desc{color:var(--muted-foreground);margin-bottom:1.5rem}
 .lightbox__actions{display:flex;gap:1rem;flex-wrap:wrap}
 
+/* ============ QUOTE MODAL (full contact form in a dialog) ============ */
+dialog.lightbox.quote-modal{max-width:min(92vw,600px)}
+.quote-modal .lightbox__body{padding-top:1.75rem}
+.quote-modal .contact-card{box-shadow:none;padding:0;border-radius:0}
+
 /* ============ PROCESS ============ */
 .process-head{max-width:36rem;margin-bottom:4rem}
-.process-timeline{display:flex;flex-direction:column;gap:2.5rem}
+.process-timeline{display:flex;flex-direction:column;gap:1.5rem}
 @media (min-width:900px){
-  .process-timeline{flex-direction:row;gap:0;position:relative}
+  .process-timeline{flex-direction:row;align-items:stretch;gap:1.25rem;position:relative}
   .process-timeline::before{
-    content:"";position:absolute;top:1.4rem;left:5%;right:5%;height:1px;
+    content:"";position:absolute;top:50%;left:2%;right:2%;height:1px;transform:translateY(-50%);
     background:rgba(255,255,255,0.14);z-index:0;
   }
 }
-.process-step{flex:1;position:relative;display:flex;flex-direction:column;gap:.9rem;padding-right:1.5rem}
+.process-step{
+  flex:1;position:relative;display:flex;flex-direction:column;gap:.9rem;
+  background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:1.5rem;
+  padding:1.75rem 1.5rem;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.12), var(--shadow-sm);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .process-step{background:rgba(255,255,255,0.1)}
+}
 .process-step__num{font-family:var(--font-serif);font-style:italic;font-size:2.5rem;color:var(--accent-secondary);line-height:1}
 .process-step__title{font-family:var(--font-display);font-weight:600;font-size:1.15rem;color:#fff}
 .process-step__body{color:rgba(255,255,255,0.65);font-size:.95rem}
 .process-step__arrow{
-  display:none;position:absolute;top:1.1rem;right:-.6rem;width:20px;height:20px;border-radius:50%;
-  background:var(--gradient);align-items:center;justify-content:center;z-index:1;
+  display:none;position:absolute;top:50%;right:-1.55rem;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;
+  background:var(--gradient);align-items:center;justify-content:center;z-index:2;
+  box-shadow:0 0 0 5px var(--foreground);
 }
 .process-step__arrow svg{width:10px;height:10px}
 @media (min-width:900px){.process-step:not(:last-child) .process-step__arrow{display:flex}}
 .process-note{margin-top:3.5rem;color:rgba(255,255,255,0.55);font-size:.95rem}
+
+/* ============ BRANDING (Arculattervezés) ============ */
+.branding-split{display:grid;grid-template-columns:1fr;gap:3rem;align-items:center}
+@media (min-width:900px){.branding-split{grid-template-columns:1fr .9fr;gap:4rem}}
+.branding-content{display:flex;flex-direction:column;gap:1.5rem}
+.branding-content > p{color:var(--muted-foreground);font-size:1.05rem}
+.branding-list{display:flex;flex-direction:column;gap:.85rem}
+.branding-list li{position:relative;padding-left:1.5rem;font-size:.97rem}
+.branding-list li::before{
+  content:"";position:absolute;left:0;top:.35em;width:14px;height:9px;
+  border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);
+}
+
+.branding-media{position:relative;min-height:22rem}
+.branding-media__block{
+  position:absolute;border-radius:1.5rem;border:1px solid var(--border);box-shadow:var(--shadow-sm);
+  display:flex;align-items:flex-end;padding:1.25rem;
+  font-family:var(--font-mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground);
+}
+.branding-media__block--a{width:58%;height:58%;top:0;left:0;z-index:3;background:linear-gradient(135deg,var(--lavender-mist),#fff)}
+.branding-media__block--b{width:50%;height:48%;bottom:0;right:0;z-index:2;background:linear-gradient(135deg,#fff,var(--lavender-mist))}
+.branding-media__block--c{width:32%;height:30%;bottom:2%;left:0;z-index:1;background:linear-gradient(135deg,var(--lavender-mist),var(--accent-secondary) 160%);opacity:.9}
+@media (max-width:899px){
+  .branding-media{min-height:0;display:flex;flex-direction:column;gap:1rem}
+  .branding-media__block{position:static;width:100% !important;height:9rem !important}
+}
 
 /* ============ TESTIMONIALS ============ */
 .testimonial-grid{display:grid;grid-template-columns:1fr;gap:1.75rem}
@@ -512,8 +577,13 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
 .testimonial-card{
   background:var(--card);border:1px solid var(--border);border-radius:1.5rem;padding:2rem;
   box-shadow:var(--shadow-sm);position:relative;display:flex;flex-direction:column;gap:1.25rem;
+  transition:transform .55s ease, box-shadow .55s ease;
 }
-@media (min-width:900px){.testimonial-card--offset{transform:translateY(-1.75rem)}}
+.testimonial-card:hover{transform:scale(1.02);box-shadow:var(--shadow-lg)}
+@media (prefers-reduced-motion: reduce){
+  .testimonial-card{transition:none}
+  .testimonial-card:hover{transform:none}
+}
 .testimonial-card__quotemark{font-family:var(--font-serif);font-size:3.5rem;line-height:1;color:rgba(90,95,224,0.15);position:absolute;top:1rem;left:1.5rem}
 .testimonial-card__quote{font-size:1.05rem;position:relative;z-index:1;margin-top:1.5rem}
 .testimonial-card__who{display:flex;flex-direction:column;font-size:.9rem;color:var(--muted-foreground)}
@@ -521,8 +591,17 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
 
 /* ============ PRICING ============ */
 .pricing-head{max-width:36rem;margin-bottom:3.5rem}
-.pricing-grid{display:grid;grid-template-columns:1fr;gap:1.75rem;align-items:start}
-@media (min-width:900px){.pricing-grid{grid-template-columns:repeat(3,1fr)}}
+.pricing-grid{display:grid;grid-template-columns:1fr;gap:1.75rem;align-items:stretch}
+@media (min-width:640px){.pricing-grid{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1024px){
+  .pricing-grid{grid-template-columns:repeat(4,1fr);gap:1.5rem}
+  .pricing-grid .price-card{padding:1.85rem 1.5rem}
+  .pricing-grid .price-card--featured .price-card__inner{padding:1.85rem 1.5rem}
+  .pricing-grid .price-card__name{font-size:1.15rem}
+  .pricing-grid .price-card__price{font-size:1.65rem}
+  .pricing-grid .price-card__tagline{font-size:.88rem}
+  .pricing-grid .price-card__features li{font-size:.85rem}
+}
 .price-card{
   background:var(--card);border:1px solid var(--border);border-radius:1.5rem;padding:2.25rem 2rem;
   display:flex;flex-direction:column;gap:1.5rem;box-shadow:var(--shadow-sm);position:relative;
@@ -530,7 +609,7 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
 .price-card--featured{
   padding:2px;background:var(--gradient);box-shadow:var(--shadow-lg);
 }
-@media (min-width:900px){.price-card--featured{transform:translateY(-.75rem)}}
+@media (min-width:1024px){.price-card--featured{transform:translateY(-.75rem)}}
 .price-card--featured .price-card__inner{
   background:var(--card);border-radius:calc(1.5rem - 2px);padding:2.25rem 2rem;height:100%;
   display:flex;flex-direction:column;gap:1.5rem;
@@ -552,6 +631,14 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
   transform:rotate(-45deg);
 }
 .pricing-note{text-align:center;color:var(--muted-foreground);font-size:.9rem;margin-top:2.5rem}
+
+.price-card__addon{
+  border-top:1px solid var(--border);padding-top:1rem;
+  display:flex;flex-direction:column;gap:.2rem;
+}
+.price-card__addon-label{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-link)}
+.price-card__addon-price{font-weight:600;font-size:.95rem}
+.price-card__addon-price s{color:var(--muted-foreground);font-weight:400;margin-left:.4rem}
 
 /* ============ CONTACT ============ */
 .contact-grid{display:grid;grid-template-columns:1fr;gap:3rem;align-items:start}
@@ -582,6 +669,15 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
 .field.has-error input,.field.has-error select,.field.has-error textarea{border-color:#B3261E}
 .field.has-error .field__error{display:block}
 .honeypot{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+.field--prefilled select,.field--prefilled input{
+  border-color:var(--accent);background:rgba(90,95,224,0.06);
+}
+.field__prefilled-note{
+  display:none;align-items:center;gap:.35rem;
+  font-family:var(--font-mono);font-size:.7rem;color:var(--accent-link);margin-top:.15rem;
+}
+.field--prefilled .field__prefilled-note{display:flex}
 
 .contact-success{display:none;flex-direction:column;align-items:flex-start;gap:1rem;text-align:left;padding:1.5rem 0}
 .contact-success.is-visible{display:flex}
@@ -616,6 +712,25 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
   border:1px solid rgba(255,255,255,0.18);color:rgba(255,255,255,0.75);
 }
 .footer__totop:hover{border-color:var(--accent-secondary);color:#fff}
+
+/* ============ BACK TO TOP (floating) ============ */
+.back-to-top{
+  position:fixed;right:1.25rem;bottom:1.25rem;z-index:70;
+  width:3rem;height:3rem;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,0.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--border);color:var(--foreground);box-shadow:var(--shadow-lg);
+  opacity:0;transform:translateY(16px);pointer-events:none;
+  transition:opacity .3s var(--ease-out), transform .3s var(--ease-out), border-color .2s, color .2s;
+}
+.back-to-top.is-visible{opacity:1;transform:translateY(0);pointer-events:auto}
+.back-to-top:hover{border-color:var(--accent);color:var(--accent-link)}
+@media (prefers-reduced-motion: reduce){
+  .back-to-top{transition:opacity .15s linear}
+}
+@media (max-width:480px){
+  .back-to-top{right:1rem;bottom:1rem;width:2.75rem;height:2.75rem}
+}
 </style>
 </head>
 <body>
@@ -630,6 +745,7 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
     <nav class="nav__links" aria-label="Fő navigáció">
       <a href="#gallery">Stílusok</a>
       <a href="#process">Így dolgozunk</a>
+      <a href="#branding">Arculattervezés</a>
       <a href="#intro">Rólunk</a>
       <a href="#pricing">Árak</a>
     </nav>
@@ -650,6 +766,7 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
   <nav class="nav-overlay__links" aria-label="Mobil navigáció">
     <a href="#gallery" class="nav-overlay-link">Stílusok</a>
     <a href="#process" class="nav-overlay-link">Így dolgozunk</a>
+    <a href="#branding" class="nav-overlay-link">Arculattervezés</a>
     <a href="#intro" class="nav-overlay-link">Rólunk</a>
     <a href="#pricing" class="nav-overlay-link">Árak</a>
   </nav>
@@ -659,29 +776,35 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
 <main id="top">
 <section class="hero section--dark" aria-labelledby="hero-heading">
   <div class="container hero__content">
-    <div class="hero__eyebrow">
+    <div class="hero__eyebrow reveal">
       <span class="eyebrow"><span class="eyebrow__dot eyebrow__dot--pulse"></span>WEBOLDAL. EGYSZERŰEN.</span>
     </div>
-    <h1 id="hero-heading" class="hero-headline">Válassz egy stílust — mi a <span class="accent-italic">márkádra</span> szabjuk.</h1>
-    <p class="hero__sub">A HARIN kész, prémium weboldalstílusok közül segít választani, majd a te arculatodra és tartalmadra formálja. Gyors, kiszámítható, személyes.</p>
-    <div class="hero__ctas">
+    <h1 id="hero-heading" class="hero-headline reveal">Válassz egy stílust — mi a <span class="accent-italic">márkádra</span> szabjuk.</h1>
+    <p class="hero__sub reveal">A HARIN kész, prémium weboldalstílusok közül segít választani, majd a te arculatodra és tartalmadra formálja. Gyors, kiszámítható, személyes.</p>
+    <div class="hero__ctas reveal">
       <a href="#gallery" class="btn btn-primary">Stílusok böngészése <svg class="btn__arrow" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <a href="#process" class="btn btn-ghost">Így dolgozunk</a>
     </div>
   </div>
 
   <div class="hero__collage" aria-hidden="true">
-    <div class="browser-frame hero__frame hero__frame--side hero__frame--left">
-      <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/kvarc</span></div>
-      <div class="tpl-preview-wrap" style="height:260px;overflow:hidden"><div class="tpl tpl--kvarc" style="height:520px"></div></div>
+    <div class="hero__frame-slot hero__frame-slot--left">
+      <div class="browser-frame hero__frame">
+        <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/kvarc</span></div>
+        <div class="tpl-preview-wrap" style="height:260px;overflow:hidden"><div class="tpl tpl--kvarc" style="height:520px"></div></div>
+      </div>
     </div>
-    <div class="browser-frame hero__frame hero__frame--main">
-      <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/borostyan</span></div>
-      <div class="tpl-preview-wrap" style="height:340px;overflow:hidden"><div class="tpl tpl--borostyan" style="height:680px"></div></div>
+    <div class="hero__frame-slot hero__frame-slot--main">
+      <div class="browser-frame hero__frame">
+        <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/borostyan</span></div>
+        <div class="tpl-preview-wrap" style="height:340px;overflow:hidden"><div class="tpl tpl--borostyan" style="height:680px"></div></div>
+      </div>
     </div>
-    <div class="browser-frame hero__frame hero__frame--side hero__frame--right">
-      <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/zafir</span></div>
-      <div class="tpl-preview-wrap" style="height:260px;overflow:hidden"><div class="tpl tpl--zafir" style="height:520px"></div></div>
+    <div class="hero__frame-slot hero__frame-slot--right">
+      <div class="browser-frame hero__frame">
+        <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/zafir</span></div>
+        <div class="tpl-preview-wrap" style="height:260px;overflow:hidden"><div class="tpl tpl--zafir" style="height:520px"></div></div>
+      </div>
     </div>
   </div>
 </section>
@@ -712,17 +835,18 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
       </div>
     </div>
 
-    <div class="card-grid reveal">
-      <div class="card card--light">
+    <div class="card-grid">
+      <div class="card card--light reveal">
         <span class="card__title">Kész stílusok, azonnal láthatóan</span>
         <p class="card__body">Böngéssz valódi, élő elrendezéseket a galériánkban — nem elvont vázlatokat, hanem működő, kész felépítéseket, amelyek pontosan olyan élményt adnak, mint egy élesben futó oldal.</p>
-        <div class="card__media" aria-hidden="true"></div>
+        <span class="card-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       </div>
-      <div class="card card--dark">
+      <div class="card card--dark reveal">
         <span class="card__title">Arculatra szabva</span>
         <p class="card__body">A kiválasztott stílus színvilágát, tipográfiáját és képi nyelvét a márkádhoz igazítjuk, hogy elsőre a sajátodnak érezd — nem egy sablonnak, amit kölcsönvettél.</p>
+        <span class="card-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       </div>
-      <div class="card card--dark">
+      <div class="card card--dark reveal">
         <span class="card__title">Tartalommal feltöltve, kulcsrakészen</span>
         <p class="card__body">Megírjuk vagy csiszoljuk a szövegeidet, elhelyezzük a képeidet, beállítjuk a struktúrát — te csak átnézed és jóváhagyod, mielőtt élesítünk.</p>
       </div>
@@ -735,13 +859,13 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
       <span class="eyebrow"><span class="eyebrow__dot"></span>STÍLUSOK</span>
       <h2 id="gallery-heading" class="headline" style="margin-top:1.25rem">Nézd meg <span class="accent-italic">nagyban</span>.</h2>
       <p style="color:var(--muted-foreground);margin-top:1rem;font-size:1.05rem">Minden stílus élő, valódi elrendezés. Vidd az egeret a képre, és görgess bele.</p>
+      <p class="gallery-head__note">Ajánlatkérés után 24 órán belül felvesszük veled a kapcsolatot. Bekérjük a szükséges információkat — arculat, tartalmak, célok —, ezek alapján véglegesítjük a csomagodat, és már kezdődhet is a közös munka.</p>
     </div>
 
     <div class="filter-pills reveal" role="group" aria-label="Stílusok szűrése kategória szerint">
       <button class="filter-pill is-active" data-filter="all" aria-pressed="true">Összes</button>
       <button class="filter-pill" data-filter="vallalkozas" aria-pressed="false">Vállalkozás</button>
       <button class="filter-pill" data-filter="portfolio" aria-pressed="false">Portfólió</button>
-      <button class="filter-pill" data-filter="webshop" aria-pressed="false">Webshop</button>
       <button class="filter-pill" data-filter="etterem" aria-pressed="false">Étterem</button>
       <button class="filter-pill" data-filter="szolgaltatas" aria-pressed="false">Szolgáltatás</button>
       <button class="filter-pill" data-filter="landing" aria-pressed="false">Landing</button>
@@ -759,7 +883,7 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
               <div class="tpl__hero">
                 <span class="tpl__tag">Étterem &amp; bor</span>
                 <h3 class="tpl__title">Ízek, amik <em>otthon</em><br>éreznek.</h3>
-                <span class="tpl__btn">Asztalfoglalás</span>
+                <span class="tpl__btn">Étlap megtekintése</span>
               </div>
               <div class="tpl__media"></div>
               <div class="tpl__section"><div class="tpl__row">
@@ -812,7 +936,7 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
                 <div class="tpl__split-text">
                   <span class="tpl__tag">Magánrendelő</span>
                   <h3 class="tpl__title" style="max-width:100%">Gondoskodás, <em>emberi</em> léptékben.</h3>
-                  <span class="tpl__btn">Időpontfoglalás</span>
+                  <span class="tpl__btn">Kapcsolatfelvétel</span>
                 </div>
                 <div class="tpl__split-media"></div>
               </div>
@@ -855,27 +979,31 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
         </div>
       </article>
 
-      <!-- 5. Zafír — Webshop -->
-      <article class="tpl-card reveal" data-category="webshop" data-template="Zafír">
+      <!-- 5. Zafír — Szolgáltatás (jogi/pénzügyi tanácsadás) -->
+      <article class="tpl-card reveal" data-category="szolgaltatas" data-template="Zafír">
         <div class="browser-frame tpl-card__frame">
           <div class="browser-frame__bar"><span class="browser-frame__dots"><span></span><span></span><span></span></span><span class="browser-frame__url">demo.harin.hu/zafir</span></div>
           <div class="tpl-card__viewport" style="--tpl-h:720px;--tpl-vh:380px">
-            <div class="tpl tpl--zafir" role="img" aria-label="Zafír stílus előnézete: sötétkék és arany tónusú webshop termékráccsal">
+            <div class="tpl tpl--zafir" role="img" aria-label="Zafír stílus előnézete: sötétkék és arany tónusú jogi és pénzügyi tanácsadói weboldal">
               <div class="tpl__nav"><span class="tpl__brand">Zafír</span><span class="tpl__navlinks"><i></i><i></i><i></i></span></div>
-              <div class="tpl__hero">
-                <span class="tpl__tag">Webshop</span>
-                <h3 class="tpl__title">Válogatás, ami <em>megéri</em>.</h3>
+              <div class="tpl__split">
+                <div class="tpl__split-text">
+                  <span class="tpl__tag">Jogi &amp; pénzügyi tanácsadás</span>
+                  <h3 class="tpl__title" style="max-width:100%">Biztonság, <em>szakértő</em> kézben.</h3>
+                  <span class="tpl__btn">Ajánlatkérés</span>
+                </div>
+                <div class="tpl__split-media"></div>
               </div>
-              <div class="tpl__shop-grid">
-                <div class="tpl__product"><div class="tpl__product-media"></div><span class="tpl__product-tag">9 900 Ft</span></div>
-                <div class="tpl__product"><div class="tpl__product-media"></div><span class="tpl__product-tag">14 500 Ft</span></div>
-                <div class="tpl__product"><div class="tpl__product-media"></div><span class="tpl__product-tag">7 200 Ft</span></div>
+              <div class="tpl__icon-row">
+                <div class="tpl__icon"><span class="tpl__icon-glyph"></span>Szerződések</div>
+                <div class="tpl__icon"><span class="tpl__icon-glyph"></span>Adózás</div>
+                <div class="tpl__icon"><span class="tpl__icon-glyph"></span>Céges jog</div>
               </div>
             </div>
           </div>
         </div>
         <div class="tpl-card__meta">
-          <div><span class="tpl-card__name">Zafír</span><br><span class="tpl-card__cat">Webshop</span></div>
+          <div><span class="tpl-card__name">Zafír</span><br><span class="tpl-card__cat">Szolgáltatás</span></div>
           <button class="link-arrow" data-open-lightbox data-template="Zafír">Megnézem közelebbről <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </article>
@@ -1025,6 +1153,30 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
     <p class="process-note reveal">Jellemzően 2–3 hét az első választástól az élesítésig.</p>
   </div>
 </section>
+<section class="section" id="branding" aria-labelledby="branding-heading">
+  <div class="container">
+    <div class="branding-split">
+      <div class="branding-content reveal">
+        <span class="eyebrow"><span class="eyebrow__dot"></span>ARCULATTERVEZÉS</span>
+        <h2 id="branding-heading" class="headline">Arculat, amire <span class="accent-italic">építeni</span> lehet.</h2>
+        <p>A jó weboldal erős arculatra épül — enélkül a legszebb stílus is kölcsönvettnek hat. Ha még nincs kész arculatod, ezt is összerakjuk veled, mielőtt a weboldal elkészül.</p>
+        <ul class="branding-list">
+          <li>Logótervezés — 2 kidolgozott verzióval</li>
+          <li>Színrendszer és tipográfia</li>
+          <li>HTML e-mail aláírás, amit a saját levelezőrendszeredbe illeszthetsz</li>
+          <li>Brand Guide dokumentum</li>
+          <li>Az elfogadott logó átadása vektoros formátumban, RGB és CMYK változatban</li>
+        </ul>
+        <button class="btn btn-primary" style="align-self:flex-start" data-pkg-modal="Arculattervezés">Arculattervezést kérek</button>
+      </div>
+      <div class="branding-media reveal" aria-hidden="true">
+        <div class="branding-media__block branding-media__block--a"><span>Logó verziók</span></div>
+        <div class="branding-media__block branding-media__block--b"><span>Színpaletta</span></div>
+        <div class="branding-media__block branding-media__block--c"><span>Brand guide</span></div>
+      </div>
+    </div>
+  </div>
+</section>
 <section class="section" aria-labelledby="testimonials-heading">
   <div class="container">
     <div class="gallery-head reveal">
@@ -1038,7 +1190,7 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
         <p class="testimonial-card__quote">„Két hét alatt megvolt a végleges oldalunk — a galériából választott stílust szinte fel sem ismertem, annyira a miénknek éreztem a végén.”</p>
         <span class="testimonial-card__who"><b>Farkas Enikő</b>Nomádbor, borászat</span>
       </div>
-      <div class="testimonial-card testimonial-card--offset">
+      <div class="testimonial-card">
         <span class="testimonial-card__quotemark" aria-hidden="true">&ldquo;</span>
         <p class="testimonial-card__quote">„Pontosan tudtam, mire számíthatok az elejétől fogva — se meglepetés, se kényszeredett várakozás. Ezt a kiszámíthatóságot kerestem.”</p>
         <span class="testimonial-card__who"><b>Both Gergő</b>Fűzfa Stúdió</span>
@@ -1071,8 +1223,13 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
           <li>Alap arculati igazítás: logó, színek</li>
           <li>Tartalomfeltöltés az átadott anyagokból</li>
           <li>Kapcsolatfelvételi űrlap, mobilbarát kivitel</li>
+          <li>Domain és tárhely beüzemelése</li>
           <li>1 kör módosítás átadás előtt</li>
         </ul>
+        <div class="price-card__addon">
+          <span class="price-card__addon-label">Arculattervezés mellé</span>
+          <span class="price-card__addon-price">40.000 Ft <s>60.000 Ft</s></span>
+        </div>
         <button class="btn btn-outline" data-pkg-select="Basic">Ezt választom</button>
       </div>
 
@@ -1089,10 +1246,15 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
             <li>Legfeljebb 4 aloldal (pl. Rólunk, Szolgáltatások, Referenciák, Kapcsolat)</li>
             <li>Teljes arculati igazítás: tipográfia, képi világ, ikonok</li>
             <li>Szövegek átfésülése, megfogalmazási segítség</li>
-            <li>Alap keresőoptimalizálás (SEO) + Google Analytics beállítás</li>
+            <li>Alap keresőoptimalizálás (SEO)</li>
+            <li>1 általad is szerkeszthető szekció (pl. blog, hírek, vélemények)</li>
             <li>Domain és tárhely beüzemelése</li>
             <li>2 kör módosítás átadás előtt</li>
           </ul>
+          <div class="price-card__addon">
+            <span class="price-card__addon-label">Arculattervezés mellé</span>
+            <span class="price-card__addon-price">30.000 Ft <s>60.000 Ft</s></span>
+          </div>
           <button class="btn btn-primary" data-pkg-select="Pro">Ezt választom</button>
         </div>
       </div>
@@ -1106,12 +1268,33 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
         <ul class="price-card__features">
           <li>Minden, ami a Próban</li>
           <li>Egyedi szekciók és design-elemek a stílusra építve</li>
-          <li>Bővítmények igény szerint: blog, galéria, időpontfoglalás vagy alap webshop</li>
+          <li>Bővítmények igény szerint: blog, galéria, hírek</li>
+          <li>3 általad is szerkeszthető felület</li>
           <li>Többnyelvűség lehetősége</li>
           <li>Prémium animációk, egyedi mikrointerakciók</li>
           <li>Átadás utáni támogatás: 30 nap finomhangolás</li>
         </ul>
+        <div class="price-card__addon">
+          <span class="price-card__addon-label">Arculattervezés mellé</span>
+          <span class="price-card__addon-price">20.000 Ft <s>60.000 Ft</s></span>
+        </div>
         <button class="btn btn-outline" data-pkg-select="Plus">Ajánlatot kérek</button>
+      </div>
+
+      <div class="price-card">
+        <div>
+          <span class="price-card__name">Arculattervezés</span>
+          <div class="price-card__price">60.000 Ft</div>
+        </div>
+        <p class="price-card__tagline">„Vizuális identitás, ami minden felületen megállja a helyét.”</p>
+        <ul class="price-card__features">
+          <li>Logótervezés — 2 kidolgozott verzió</li>
+          <li>Színrendszer és tipográfia</li>
+          <li>HTML e-mail aláírás — beilleszthető a levelezőrendszerbe (pl. Gmail, Outlook)</li>
+          <li>Brand Guide — az arculat használati kézikönyve</li>
+          <li>Az elfogadott logó átadása vektorosan, RGB és CMYK formátumban</li>
+        </ul>
+        <button class="btn btn-outline" data-pkg-modal="Arculattervezés">Ezt választom</button>
       </div>
     </div>
 
@@ -1132,7 +1315,7 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
     </div>
 
     <div class="contact-card reveal">
-      <form id="contactForm" class="contact-form" novalidate aria-describedby="formStatus">
+      <form id="contactForm" class="contact-form" novalidate>
         <div class="field-row">
           <div class="field">
             <label for="fName">Név *</label>
@@ -1150,7 +1333,7 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
             <label for="fCompany">Vállalkozás neve</label>
             <input type="text" id="fCompany" name="company" autocomplete="organization">
           </div>
-          <div class="field">
+          <div class="field" data-field="template">
             <label for="fTemplate">Kiválasztott stílus</label>
             <select id="fTemplate" name="template">
               <option value="">Még nem tudom</option>
@@ -1164,16 +1347,19 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
               <option>Opál</option>
               <option>Bazalt</option>
             </select>
+            <span class="field__prefilled-note">✓ Előre kitöltve a választásod alapján</span>
           </div>
         </div>
-        <div class="field">
+        <div class="field" data-field="package">
           <label for="fPackage">Csomag</label>
           <select id="fPackage" name="package">
             <option value="">Még nem tudom</option>
             <option>Basic</option>
             <option>Pro</option>
             <option>Plus</option>
+            <option>Arculattervezés</option>
           </select>
+          <span class="field__prefilled-note">✓ Előre kitöltve a választásod alapján</span>
         </div>
         <div class="field">
           <label for="fMessage">Üzenet *</label>
@@ -1185,10 +1371,10 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
           <input type="text" id="fWebsite" name="website" tabindex="-1" autocomplete="off">
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Ajánlatot kérek</button>
-        <p id="formStatus" role="status" aria-live="polite" style="margin-top:.85rem;font-size:.85rem;color:var(--muted-foreground)"></p>
+        <p class="form-status" role="status" aria-live="polite" style="margin-top:.85rem;font-size:.85rem;color:var(--muted-foreground)"></p>
       </form>
 
-      <div class="contact-success" id="contactSuccess" role="status" aria-live="polite">
+      <div class="contact-success" role="status" aria-live="polite">
         <span class="contact-success__icon" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </span>
@@ -1212,7 +1398,7 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
         <ul>
           <li><a href="#gallery">Étterem</a></li>
           <li><a href="#gallery">Portfólió</a></li>
-          <li><a href="#gallery">Webshop</a></li>
+          <li><a href="#gallery">Vállalkozás</a></li>
           <li><a href="#gallery">Szolgáltatás</a></li>
         </ul>
       </div>
@@ -1232,6 +1418,11 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
     </div>
   </div>
 </footer>
+
+<button type="button" class="back-to-top" id="backToTop" aria-label="Vissza az oldal tetejére" aria-hidden="true" tabindex="-1">
+  <svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M8 13V3M3 7l5-5 5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+
 <dialog class="lightbox" id="lightbox" aria-labelledby="lightboxName">
   <div class="lightbox__viewport" id="lightboxViewport"></div>
   <div class="lightbox__body">
@@ -1243,6 +1434,83 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
     <div class="lightbox__actions">
       <button class="btn btn-primary" id="lightboxRequest">Ezt a stílust kérem</button>
       <button class="btn btn-ghost" id="lightboxCancel">Bezárás</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="lightbox quote-modal" id="quoteModal" aria-labelledby="quoteModalTitle">
+  <div class="lightbox__body">
+    <div class="lightbox__top">
+      <span class="lightbox__name" id="quoteModalTitle">Ajánlatkérés</span>
+      <button class="lightbox__close" id="quoteModalClose" aria-label="Bezárás">&times;</button>
+    </div>
+    <div class="contact-card">
+      <form id="quoteForm" class="contact-form" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="qName">Név *</label>
+            <input type="text" id="qName" name="name" required autocomplete="name">
+            <span class="field__error">Add meg a neved, hogy tudjuk, kihez szóljunk.</span>
+          </div>
+          <div class="field">
+            <label for="qEmail">E-mail *</label>
+            <input type="email" id="qEmail" name="email" required autocomplete="email">
+            <span class="field__error">Add meg az e-mail címed, hogy válaszolni tudjunk.</span>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="qCompany">Vállalkozás neve</label>
+            <input type="text" id="qCompany" name="company" autocomplete="organization">
+          </div>
+          <div class="field" data-field="template">
+            <label for="qTemplate">Kiválasztott stílus</label>
+            <select id="qTemplate" name="template">
+              <option value="">Még nem tudom</option>
+              <option>Borostyán</option>
+              <option>Grafit</option>
+              <option>Levendula</option>
+              <option>Kvarc</option>
+              <option>Zafír</option>
+              <option>Mályva</option>
+              <option>Cédrus</option>
+              <option>Opál</option>
+              <option>Bazalt</option>
+            </select>
+            <span class="field__prefilled-note">✓ Előre kitöltve a választásod alapján</span>
+          </div>
+        </div>
+        <div class="field" data-field="package">
+          <label for="qPackage">Csomag</label>
+          <select id="qPackage" name="package">
+            <option value="">Még nem tudom</option>
+            <option>Basic</option>
+            <option>Pro</option>
+            <option>Plus</option>
+            <option>Arculattervezés</option>
+          </select>
+          <span class="field__prefilled-note">✓ Előre kitöltve a választásod alapján</span>
+        </div>
+        <div class="field">
+          <label for="qMessage">Üzenet *</label>
+          <textarea id="qMessage" name="message" required></textarea>
+          <span class="field__error">Írj pár mondatot a terveidről, hogy jobban felkészülhessünk.</span>
+        </div>
+        <div class="honeypot" aria-hidden="true">
+          <label for="qWebsite">Weboldal</label>
+          <input type="text" id="qWebsite" name="website" tabindex="-1" autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Ajánlatot kérek</button>
+        <p class="form-status" role="status" aria-live="polite" style="margin-top:.85rem;font-size:.85rem;color:var(--muted-foreground)"></p>
+      </form>
+
+      <div class="contact-success" role="status" aria-live="polite">
+        <span class="contact-success__icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span style="font-family:var(--font-display);font-weight:600;font-size:1.2rem">Köszönjük! Hamarosan jelentkezünk.</span>
+        <p style="color:var(--muted-foreground)">Általában 24 órán belül válaszolunk egy személyre szabott ajánlattal.</p>
+      </div>
     </div>
   </div>
 </dialog>
@@ -1343,11 +1611,11 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
   var lastTrigger = null;
 
   var descriptions = {
-    'Borostyán': 'Meleg, krémes-zsálya tónusú éttermi stílus, szerif kiemeléssel a menüsor és a foglalási felület köré építve.',
+    'Borostyán': 'Meleg, krémes-zsálya tónusú éttermi stílus, szerif kiemeléssel a menüsor és az étlap köré építve.',
     'Grafit': 'Sötét antracit alapú portfólió stílus borostyánszín kiemeléssel, rácsos munka-bemutatással.',
     'Levendula': 'Nyugodt égszínkék-fehér klinikai/szolgáltatói stílus, világos szolgáltatás-blokkokkal.',
     'Kvarc': 'Letisztult palaszürke-fehér vállalkozói stílus, statisztikai kiemelésekkel.',
-    'Zafír': 'Mély sötétkék-arany webshop stílus, termékrácsos vásárlói felülettel.',
+    'Zafír': 'Mély sötétkék-arany jogi és pénzügyi tanácsadói stílus, letisztult, bizalomépítő felépítéssel.',
     'Mályva': 'Lágy rózsaszín-mályva landing stílus, középre rendezett, gyors konverziós felépítéssel.',
     'Cédrus': 'Fenyőzöld-krém tanácsadói stílus, világos lépéssorral a folyamat bemutatására.',
     'Opál': 'Pasztell lila-kék kreatív portfólió stílus, lágy rácsos elrendezéssel.',
@@ -1392,79 +1660,159 @@ dialog.lightbox::backdrop{background:rgba(20,21,46,0.55);backdrop-filter:blur(2p
     if(!inside) closeLightbox();
   });
 
-  /* ---------- Pre-fill helpers ---------- */
-  var fTemplate = document.getElementById('fTemplate');
-  var fPackage = document.getElementById('fPackage');
-  var fName = document.getElementById('fName');
+  /* ---------- Shared contact-form wiring (used by the bottom form AND the quote modal) ---------- */
+  var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+  function setupContactForm(form, successBox){
+    var statusEl = form.querySelector('.form-status');
+
+    function setError(fieldEl, show){
+      fieldEl.closest('.field').classList.toggle('has-error', show);
+    }
+
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+
+      var website = form.querySelector('[name="website"]');
+      if(website.value.trim() !== ''){
+        /* honeypot tripped: pretend success, do not actually submit */
+        showSuccess();
+        return;
+      }
+
+      var email = form.querySelector('[name="email"]');
+      var message = form.querySelector('[name="message"]');
+      var name = form.querySelector('[name="name"]');
+      var valid = true;
+
+      setError(name, false); setError(email, false); setError(message, false);
+
+      if(name.value.trim() === ''){ setError(name, true); valid = false; }
+      if(email.value.trim() === '' || !emailRe.test(email.value.trim())){ setError(email, true); valid = false; }
+      if(message.value.trim() === ''){ setError(message, true); valid = false; }
+
+      if(!valid){
+        if(statusEl) statusEl.textContent = 'Kérjük, javítsd a pirossal jelölt mezőket.';
+        var firstError = form.querySelector('.has-error input, .has-error textarea');
+        if(firstError) firstError.focus();
+        return;
+      }
+
+      if(statusEl) statusEl.textContent = '';
+      showSuccess();
+
+      /* No backend wired yet — replace this block with a real submit (fetch/POST) when an endpoint exists. */
+    });
+
+    /* once the visitor consciously edits a pre-filled field, the "we filled this in for you" note no longer applies */
+    form.querySelectorAll('[data-field] select, [data-field] input').forEach(function(el){
+      el.addEventListener('change', function(){
+        var wrap = el.closest('[data-field]');
+        if(wrap) wrap.classList.remove('field--prefilled');
+      });
+    });
+
+    function showSuccess(){
+      form.classList.add('is-hidden');
+      if(successBox) successBox.classList.add('is-visible');
+    }
+
+    function reset(){
+      form.classList.remove('is-hidden');
+      if(successBox) successBox.classList.remove('is-visible');
+      form.reset();
+      form.querySelectorAll('.has-error').forEach(function(w){ w.classList.remove('has-error'); });
+      if(statusEl) statusEl.textContent = '';
+    }
+
+    return { showSuccess: showSuccess, reset: reset };
+  }
+
+  var bottomForm = document.getElementById('contactForm');
+  var bottomFormApi = setupContactForm(bottomForm, bottomForm.parentElement.querySelector('.contact-success'));
+
+  var quoteForm = document.getElementById('quoteForm');
+  var quoteFormApi = setupContactForm(quoteForm, quoteForm.closest('.contact-card').querySelector('.contact-success'));
+
+  function highlightField(form, fieldName, value){
+    var wrap = form.querySelector('[data-field="' + fieldName + '"]');
+    if(!wrap) return;
+    var control = wrap.querySelector('select, input');
+    if(control) control.value = value;
+    wrap.classList.add('field--prefilled');
+  }
+
+  /* ---------- Quote modal (full form, opened from the gallery + branding/pricing CTAs) ---------- */
+  var quoteModal = document.getElementById('quoteModal');
+  var quoteModalClose = document.getElementById('quoteModalClose');
+  var lastQuoteTrigger = null;
+
+  function openQuoteModal(opts, triggerEl){
+    opts = opts || {};
+    lastQuoteTrigger = triggerEl || document.activeElement;
+    quoteFormApi.reset();
+    quoteForm.querySelectorAll('[data-field]').forEach(function(w){ w.classList.remove('field--prefilled'); });
+    if(opts.template) highlightField(quoteForm, 'template', opts.template);
+    if(opts.package) highlightField(quoteForm, 'package', opts.package);
+    if(typeof quoteModal.showModal === 'function'){ quoteModal.showModal(); }
+    else { quoteModal.setAttribute('open',''); }
+    var firstField = quoteForm.querySelector('[name="name"]');
+    if(firstField) firstField.focus();
+  }
+  function closeQuoteModal(){
+    if(typeof quoteModal.close === 'function' && quoteModal.open){ quoteModal.close(); }
+    else { quoteModal.removeAttribute('open'); }
+  }
+  quoteModal.addEventListener('close', function(){
+    if(lastQuoteTrigger) lastQuoteTrigger.focus();
+  });
+  quoteModalClose.addEventListener('click', closeQuoteModal);
+  quoteModal.addEventListener('click', function(e){
+    var rect = quoteModal.getBoundingClientRect();
+    var inside = rect.top <= e.clientY && e.clientY <= rect.top + rect.height && rect.left <= e.clientX && e.clientX <= rect.left + rect.width;
+    if(!inside) closeQuoteModal();
+  });
+
+  /* "Ezt a stílust kérem" inside the preview lightbox now opens the quote modal instead of scrolling to the bottom form */
+  lightboxRequest.addEventListener('click', function(){
+    var t = lightboxRequest.getAttribute('data-template');
+    closeLightbox();
+    openQuoteModal({ template: t }, lightboxRequest);
+  });
+
+  /* Basic / Pro / Plus keep the existing "scroll to the bottom form" behavior */
+  var fName = document.getElementById('fName');
   function scrollToContactAndFocus(){
     document.getElementById('contact').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth'});
     window.setTimeout(function(){ fName.focus(); }, reduceMotion ? 0 : 500);
   }
-
-  lightboxRequest.addEventListener('click', function(){
-    var t = lightboxRequest.getAttribute('data-template');
-    if(t) fTemplate.value = t;
-    closeLightbox();
-    scrollToContactAndFocus();
-  });
-
   document.querySelectorAll('[data-pkg-select]').forEach(function(btn){
     btn.addEventListener('click', function(){
-      fPackage.value = btn.getAttribute('data-pkg-select');
+      highlightField(bottomForm, 'package', btn.getAttribute('data-pkg-select'));
       scrollToContactAndFocus();
     });
   });
 
-  /* ---------- Contact form validation ---------- */
-  var form = document.getElementById('contactForm');
-  var successBox = document.getElementById('contactSuccess');
-  var formStatus = document.getElementById('formStatus');
-  var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-  function setError(fieldEl, show){
-    var wrap = fieldEl.closest('.field');
-    wrap.classList.toggle('has-error', show);
-  }
-
-  form.addEventListener('submit', function(e){
-    e.preventDefault();
-
-    var website = document.getElementById('fWebsite');
-    if(website.value.trim() !== ''){
-      /* honeypot tripped: pretend success, do not actually submit */
-      showSuccess();
-      return;
-    }
-
-    var email = document.getElementById('fEmail');
-    var message = document.getElementById('fMessage');
-    var name = document.getElementById('fName');
-    var valid = true;
-
-    setError(name, false); setError(email, false); setError(message, false);
-
-    if(name.value.trim() === ''){ setError(name, true); valid = false; }
-    if(email.value.trim() === '' || !emailRe.test(email.value.trim())){ setError(email, true); valid = false; }
-    if(message.value.trim() === ''){ setError(message, true); valid = false; }
-
-    if(!valid){
-      formStatus.textContent = 'Kérjük, javítsd a pirossal jelölt mezőket.';
-      var firstError = form.querySelector('.has-error input, .has-error textarea');
-      if(firstError) firstError.focus();
-      return;
-    }
-
-    formStatus.textContent = '';
-    showSuccess();
-
-    /* No backend wired yet — replace this block with a real submit (fetch/POST) when an endpoint exists. */
+  /* Branding CTAs (new "Arculattervezés" card + branding section) open the quote modal with "package" pre-filled */
+  document.querySelectorAll('[data-pkg-modal]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      openQuoteModal({ package: btn.getAttribute('data-pkg-modal') }, btn);
+    });
   });
 
-  function showSuccess(){
-    form.classList.add('is-hidden');
-    successBox.classList.add('is-visible');
+  /* ---------- Back to top ---------- */
+  var backToTop = document.getElementById('backToTop');
+  function updateBackToTop(){
+    var show = window.scrollY > 600;
+    backToTop.classList.toggle('is-visible', show);
+    backToTop.setAttribute('aria-hidden', show ? 'false' : 'true');
+    backToTop.tabIndex = show ? 0 : -1;
   }
+  updateBackToTop();
+  window.addEventListener('scroll', updateBackToTop, {passive:true});
+  backToTop.addEventListener('click', function(){
+    document.getElementById('top').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth'});
+  });
 })();
 
 </script>
